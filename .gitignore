@@ -1,0 +1,9 @@
+# Midlertidige testkopier med simuleret HTML-in-canvas (laves og slettes af testagenterne)
+_test-*.html
+
+# Pakker til deling og sikkerhedskopier fra før større ændringer (historikken ligger i git)
+*.zip
+_testvaerktoej/*.foer-*.html
+
+# Lokale Claude-indstillinger (personlige tilladelser)
+.claude/settings.local.json

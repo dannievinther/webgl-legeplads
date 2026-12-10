@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Sådan er Dovenskab™ lavet</title>
+<style>
+  :root {
+    --bg: #0b0a16; --bg2: #110f20; --surface: #16142a; --surface2: #1d1a35;
+    --ink: #eeedff; --muted: #a7a4c9; --line: rgba(255,255,255,.08); --line2: rgba(255,255,255,.16);
+    --violet: #8b6dff; --violet-soft: #c4b5ff; --pink: #ff5fa8; --mint: #2ee0b5; --amber: #f0b429; --red: #ff5a78;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, "Segoe UI", sans-serif; }
+  a { color: var(--violet-soft); }
+  h1, h2, h3, p { margin: 0; }
+  code { background: rgba(255,255,255,.08); padding: 1px 6px; border-radius: 5px; font-size: .88em; }
+  .grad { background: linear-gradient(95deg, var(--violet), var(--pink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* Kapitel-menu øverst */
+  .toc { position: sticky; top: 0; z-index: 20; background: rgba(11,10,22,.9); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .toc .in { max-width: 1020px; margin: 0 auto; display: flex; gap: 6px; overflow-x: auto; padding: 10px 20px; scrollbar-width: none; }
+  .toc a { flex: none; text-decoration: none; color: var(--muted); font-size: 13px; padding: 6px 11px; border-radius: 99px; border: 1px solid transparent; white-space: nowrap; }
+  .toc a:hover { color: var(--ink); }
+  .toc a.on { color: var(--ink); border-color: var(--line2); background: rgba(255,255,255,.05); }
+  .toc .prog { height: 2px; background: linear-gradient(90deg, var(--violet), var(--pink)); width: 0; transition: width .2s; }
+
+  main { max-width: 980px; margin: 0 auto; padding: 0 20px 100px; }
+  .hero { padding: 70px 0 40px; background: radial-gradient(500px 300px at 85% 10%, rgba(255,95,168,.14), transparent 70%), radial-gradient(520px 340px at 5% 80%, rgba(139,109,255,.16), transparent 70%); }
+  .hero h1 { font-size: clamp(34px, 6vw, 58px); letter-spacing: -1.6px; line-height: 1.05; font-weight: 800; margin: 14px 0 16px; }
+  .lead { font-size: 19px; color: var(--muted); max-width: 680px; }
+  .eyebrow { display: inline-block; font-size: 13px; font-weight: 600; color: var(--violet-soft); background: rgba(139,109,255,.16); padding: 5px 12px; border-radius: 99px; }
+  .files { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 30px; }
+  .file { display: block; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; }
+  .file:hover { border-color: rgba(139,109,255,.45); }
+  .file b { font-size: 17px; } .file span { display: block; color: var(--muted); font-size: 14.5px; margin-top: 4px; }
+  .note { margin-top: 18px; font-size: 14px; color: var(--muted); padding: 12px 16px; border-radius: 14px; background: rgba(240,180,41,.08); border: 1px solid rgba(240,180,41,.22); }
+
+  .chap { padding: 64px 0 8px; }
+  .chap > .head { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 16px; }
+  .n { flex: none; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; font-weight: 800; background: linear-gradient(135deg, var(--violet), var(--pink)); color: #fff; }
+  .chap h2 { font-size: clamp(26px, 3.6vw, 36px); letter-spacing: -1px; line-height: 1.15; }
+  .chap .sub { color: var(--muted); font-size: 15px; margin-top: 4px; }
+  .text { max-width: 720px; color: #d9d7f2; }
+  .text p { margin: 0 0 14px; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 18px; }
+  .tag { font-size: 12px; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line2); color: var(--muted); }
+  .tag.a { border-color: rgba(255,95,168,.4); color: #ffa8cf; }
+  .tag.b { border-color: rgba(46,224,181,.4); color: #8ff0d6; }
+
+  /* Demo-kort */
+  .demo { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; margin: 22px 0; }
+  .demo canvas { display: block; width: 100%; height: 380px; touch-action: manipulation; }
+  .demo .bar { display: flex; flex-wrap: wrap; gap: 12px 22px; padding: 14px 18px; align-items: center; border-top: 1px solid var(--line); background: var(--surface2); }
+  .demo .read { padding: 10px 18px; font-size: 14px; color: var(--muted); border-top: 1px solid var(--line); min-height: 44px; }
+  .demo .read b { color: var(--ink); font-weight: 600; }
+  .ctl { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .ctl input[type=range] { width: 150px; accent-color: var(--violet-soft); }
+  .ctl output { min-width: 52px; color: #9fe3ff; font-variant-numeric: tabular-nums; font-size: 13px; }
+  .tog { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; user-select: none; }
+  .tog input { width: 18px; height: 18px; accent-color: var(--mint); }
+  .btn { font: inherit; font-size: 14px; font-weight: 600; color: #fff; background: var(--violet); border: 0; border-radius: 11px; padding: 9px 15px; cursor: pointer; }
+  .btn:hover { background: #9d84ff; }
+  .btn.ghost { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line2); }
+  .btn.ghost:hover { background: rgba(255,255,255,.06); }
+  .btn.on { background: #fff; color: #14122b; }
+  .seg { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .badge { margin-left: auto; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+  .badge i { width: 8px; height: 8px; border-radius: 50%; background: #4a4670; }
+  .badge i.live { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+  .nogl { padding: 30px; color: var(--muted); }
+
+  /* Prøv selv */
+  .try { margin: 18px 0; padding: 18px 20px; border-radius: 16px; background: rgba(46,224,181,.06); border: 1px solid rgba(46,224,181,.2); }
+  .try h3 { font-size: 15px; color: #8ff0d6; margin-bottom: 8px; }
+  .try ol { margin: 0; padding-left: 20px; }
+  .try li { margin: 6px 0; }
+  details { margin-top: 4px; }
+  summary { cursor: pointer; color: var(--violet-soft); font-size: 14px; }
+  details p { margin: 6px 0 0; font-size: 14.5px; color: #cfcce9; }
+  .peek { margin: 14px 0; }
+  .peek pre { margin: 8px 0 0; padding: 14px 16px; border-radius: 12px; background: #0f0e1f; border: 1px solid var(--line); overflow-x: auto; font-size: 13px; line-height: 1.5; color: #d9d7f2; }
+
+  /* Rørledningen */
+  .pipe { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 22px 0 14px; }
+  .pipe button { flex: 1 1 150px; font: inherit; text-align: left; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; cursor: pointer; transition: border-color .2s, transform .2s, background .2s; }
+  .pipe button:hover { border-color: rgba(139,109,255,.4); }
+  .pipe button.on { border-color: var(--violet); background: rgba(139,109,255,.14); transform: translateY(-3px); }
+  .pipe button small { display: block; color: var(--muted); font-size: 12px; }
+  .pipe button b { display: block; font-size: 15px; margin-top: 2px; }
+  .pipe .ar { align-self: center; color: var(--muted); }
+  .pipeinfo { padding: 18px 20px; border-radius: 16px; background: var(--surface2); border: 1px solid var(--line); min-height: 110px; }
+  .pipeinfo h3 { font-size: 17px; margin-bottom: 6px; }
+  .pipeinfo p { color: #d0cdea; }
+
+  /* Krav */
+  .checks { display: grid; gap: 10px; margin: 20px 0; }
+  .check { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+  .check .st { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 700; }
+  .st.ok { background: rgba(74,222,128,.16); color: #4ade80; }
+  .st.no { background: rgba(240,180,41,.16); color: var(--amber); }
+  .st.info { background: rgba(139,109,255,.18); color: var(--violet-soft); }
+  .check b { display: block; }
+  .check span { color: var(--muted); font-size: 14.5px; }
+  .warn { padding: 16px 18px; border-radius: 14px; background: rgba(255,90,120,.07); border: 1px solid rgba(255,90,120,.25); margin: 14px 0; }
+  .warn b { color: #ffb3c1; }
+
+  /* Klik-demo */
+  .geo { position: relative; height: 240px; overflow: hidden; background: var(--bg); cursor: pointer; }
+  .geo-drawn { position: absolute; inset: 0; pointer-events: none; }
+  .geo-line { position: absolute; left: 24px; height: 12px; border-radius: 6px; background: rgba(255,255,255,.14); }
+  .geo-btn { position: absolute; left: 24px; top: 120px; width: 210px; height: 46px; border-radius: 12px; background: var(--violet); color: #fff; font-weight: 600; font-size: 14px; display: grid; place-items: center; box-shadow: 0 8px 20px rgba(139,109,255,.35); }
+  .geo-hit { position: absolute; left: 24px; top: 120px; width: 210px; height: 46px; border-radius: 12px; border: 0; background: transparent; cursor: pointer; padding: 0; }
+  .geo.show .geo-hit { outline: 2px dashed var(--amber); outline-offset: 2px; background: rgba(240,180,41,.08); }
+  .geo-msg { position: absolute; right: 16px; bottom: 14px; left: 260px; font-size: 14px; color: var(--muted); pointer-events: none; text-align: right; }
+  .geo-msg.ok { color: #8ff0d6; } .geo-msg.bad { color: #ffb3c1; }
+  @media (max-width: 560px) { .geo-msg { left: 16px; bottom: 10px; text-align: left; } }
+
+  /* Ydelse-demo */
+  .loops { padding: 18px; }
+  .ball { display: block; width: 100%; height: 70px; background: var(--bg); border-radius: 12px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
+  .stat { padding: 12px 14px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); }
+  .stat b { display: block; font-size: 26px; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 13px; color: var(--muted); }
+  .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; margin: 20px 0; }
+  .rule { padding: 16px 18px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+  .rule b { display: block; margin-bottom: 4px; }
+  .rule span { color: var(--muted); font-size: 14.5px; }
+
+  /* Tabel */
+  .cmp { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 14.5px; }
+  .cmp th, .cmp td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .cmp th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  .cmp td:first-child { color: var(--muted); width: 26%; }
+  .wrapt { overflow-x: auto; }
+
+  /* Quiz */
+  .q { padding: 18px 20px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); margin: 12px 0; }
+  .q h3 { font-size: 16px; margin-bottom: 10px; }
+  .q .opts { display: grid; gap: 8px; }
+  .q .opts button { font: inherit; font-size: 14.5px; text-align: left; color: var(--ink); background: var(--bg2); border: 1px solid var(--line2); border-radius: 12px; padding: 10px 14px; cursor: pointer; }
+  .q .opts button:hover:not(:disabled) { border-color: var(--violet); }
+  .q .opts button.right { border-color: #4ade80; background: rgba(74,222,128,.1); }
+  .q .opts button.wrong { border-color: var(--red); background: rgba(255,90,120,.1); }
+  .q .why { margin-top: 10px; font-size: 14.5px; color: #cfcce9; }
+  .score { font-size: 18px; margin-top: 14px; }
+  dl.words { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin: 20px 0; }
+  dl.words div { padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+  dl.words dt { font-weight: 700; }
+  dl.words dd { margin: 4px 0 0; color: var(--muted); font-size: 14.5px; }
+
+  /* Gelé med CSS (som kontrolpanelets knapper) */
+  @keyframes gele {
+    0% { transform: scale(1, 1) skewX(0); } 10% { transform: scale(1.12, .72) skewX(0); } 24% { transform: scale(.84, 1.24) skewX(-6deg); }
+    38% { transform: scale(1.08, .88) skewX(5deg); } 52% { transform: scale(.95, 1.08) skewX(-3deg); } 66% { transform: scale(1.03, .96) skewX(2deg); }
+    80% { transform: scale(.99, 1.02) skewX(-1deg); } 100% { transform: scale(1, 1) skewX(0); }
+  }
+  .gele { animation: gele .85s ease-out; }
+  footer { margin-top: 60px; color: var(--muted); font-size: 14px; }
+  @media (max-width: 700px) { #dGlow canvas { height: 450px !important; } }
+  @media (max-width: 560px) { .demo canvas { height: 340px; } .ctl input[type=range] { width: 120px; } .badge { margin-left: 0; } }
+</style>
+</head>
+<body>
+
+<nav class="toc"><div class="in" id="toc"></div><div class="prog" id="prog"></div></nav>
+
+<main>
+  <header class="hero">
+    <span class="eyebrow">Forklaring · rå WebGL og HTML-in-canvas</span>
+    <h1>Sådan er <span class="grad">Dovenskab™</span> lavet</h1>
+    <p class="lead">To sider, ét trick: en helt almindelig hjemmeside bliver til et billede på grafikkortet, og et lille program bestemmer farven på hver eneste pixel. Her kan du skubbe til de samme effekter, som de to sider bruger.</p>
+    <div class="files">
+      <a class="file" href="dovenskab.html"><b>dovenskab.html</b><span>Lys side, hvor hvert klik skyder et hul i glasset. Revner, røg, heling, og til sidst knuses hele siden.</span></a>
+      <a class="file" href="dovenskab-levende.html"><b>dovenskab-levende.html</b><span>Samme side i darkmode uden skud. Knapper giver efter som gelé, felter ryster, og indholdet lyser ud i baggrunden.</span></a>
+    </div>
+    <p class="note">Demoerne her tegner et billede af en side med almindelig JavaScript i stedet for ægte HTML-in-canvas, så de virker i alle browsere. Shader-tricket er det samme som i de rigtige sider.</p>
+  </header>
+
+  <!-- 1 -->
+  <section class="chap" id="k1" data-title="Den store idé">
+    <div class="head"><div class="n">1</div><div><h2>Den store idé</h2><p class="sub">Fra HTML til pixels i fem trin</p></div></div>
+    <div class="tags"><span class="tag a">dovenskab.html</span><span class="tag b">dovenskab-levende.html</span></div>
+    <div class="text">
+      <p>Normalt tegner browseren selv en hjemmeside, og du har ingen adgang til pixlerne. I Dovenskab™ er det omvendt: browseren laver stadig layout, tekst og CSS, men <b>WebGL</b> tegner resultatet på skærmen. Så kan vi bøje, skære huller i og lyse på siden, mens den stadig er rigtig HTML med knapper, der virker.</p>
+      <p>Klik på trinnene, eller tryk på <b>Afspil</b>.</p>
+    </div>
+    <div class="pipe" id="pipe"></div>
+    <div class="pipeinfo" id="pipeinfo"></div>
+    <p style="margin-top:12px"><button class="btn ghost" id="pipePlay">▶ Afspil</button></p>
+  </section>
+
+  <!-- 2 -->
+  <section class="chap" id="k2" data-title="Hvad kræver det">
+    <div class="head"><div class="n">2</div><div><h2>Hvad kræver det?</h2><p class="sub">Tjekket live i den browser, du læser i nu</p></div></div>
+    <div class="checks" id="checks"></div>
+    <div class="warn"><b>Den største faldgrube:</b> browserens billede af en sektion har en bestemt pixelstørrelse (CSS-størrelse × skærmskalering, fx 1,5 på en bærbar). Teksturen på grafikkortet skal have præcis den størrelse. Er den bare én pixel for lille, giver det en GL-fejl, og sektionen bliver tom. Siderne prøver derfor flere størrelser og husker den, der virker.</div>
+    <div class="text"><p>Det kræver også nogle begreber: <b>tekstur</b>, <b>shader</b>, <b>framebuffer</b> og <b>uniform</b>. Dem møder du i de næste kapitler, og de står i ordlisten nederst.</p></div>
+  </section>
+
+  <!-- 3 -->
+  <section class="chap" id="k3" data-title="Grundtricket">
+    <div class="head"><div class="n">3</div><div><h2>Grundtricket: hent farven et andet sted fra</h2><p class="sub">Alle effekterne i begge sider er variationer af det her</p></div></div>
+    <div class="tags"><span class="tag a">dovenskab.html</span><span class="tag b">dovenskab-levende.html</span></div>
+    <div class="text">
+      <p>En <b>fragment-shader</b> er et lille program, som grafikkortet kører én gang for hver pixel på skærmen, millioner af gange i sekundet. Den kan ikke flytte pixels rundt. Den kan kun svare på ét spørgsmål: <i>hvilken farve skal jeg have?</i></p>
+      <p>Svaret er næsten altid: "Den farve, som billedet af siden har <b>et bestemt sted</b>." Henter hver pixel fra sin egen plads, ser siden normal ud. Henter de lidt ved siden af, bølger siden.</p>
+      <p>Hold musen over siden. Den hvide ring er en pixel, og den grønne prik er stedet, den henter sin farve fra.</p>
+    </div>
+    <div class="demo" id="dWave"><canvas></canvas><div class="read" id="waveRead">Hold musen over billedet.</div><div class="bar"></div></div>
+    <div class="try"><h3>Prøv selv</h3><ol>
+      <li>Sæt <b>Forskydning</b> til 0. Hvorfor ser siden helt normal ud?
+        <details><summary>Svar</summary><p>Hver pixel henter sin farve præcis fra sin egen plads. Shaderen kører stadig, den ændrer bare ingenting.</p></details></li>
+      <li>Tænd <b>Vis gitteret</b>, og gør bølgelængden kort. Gitteret er tegnet i hentestederne, så du ser, hvor skævt pixlerne henter.</li>
+      <li>Slå <b>Bevægelse</b> fra. Nu står billedet stille, og siden tegnes ikke længere. Se tælleren nederst til højre.</li>
+    </ol></div>
+    <details class="peek"><summary>Kig under motorhjelmen (shaderen, forkortet)</summary><pre>vec2 p = pixlensPlads();
+vec2 forskydning = styrke * vec2(sin(p.y / bølgelængde + tid), cos(p.x / bølgelængde + tid));
+gl_FragColor = farvenISiden(p + forskydning);   // hent farven et andet sted fra</pre></details>
+  </section>
+
+  <!-- 4 -->
+  <section class="chap" id="k4" data-title="Gelé">
+    <div class="head"><div class="n">4</div><div><h2>Gelé-tryk: kun knappen må bøje sig</h2><p class="sub">Fra dovenskab-levende.html</p></div></div>
+    <div class="tags"><span class="tag b">dovenskab-levende.html</span></div>
+    <div class="text">
+      <p>Når du trykker på en knap, får shaderen at vide, hvor knappen er, og hvor længe siden den blev trykket. Pixlerne inde i knappen henter så deres farve <b>længere ude</b> i knappen. Så ser knappen mindre ud. Henter de <b>længere inde</b>, svulmer den op. Med en svingning, der dør ud, bliver det til gelé.</p>
+      <p>Den første udgave flyttede <b>alle</b> pixels i et område omkring knappen, så teksten ved siden af også vred sig. Skift mellem de to måder, og slå slowmotion til, så kan du se forskellen.</p>
+      <p><b>Tryk på den violette knap i billedet.</b></p>
+    </div>
+    <div class="demo" id="dJelly"><canvas style="cursor:pointer"></canvas><div class="bar"></div></div>
+    <div class="text">
+      <p><b>Sådan virker "kun knappen":</b> shaderen spørger for hver pixel: <i>dækker den bøjede knap mig?</i> Ja: vis knappen. Nej: vis den uændrede side. Hvor knappen trækker sig sammen, mangler der noget bag den, for shaderen har kun ét billede, hvor knappen er tegnet ind i baggrunden. Så låner den baggrunden lige uden for knappens kant.</p>
+      <p>Knapperne i kontrolpanelet (Justér og Lyd) ligger <b>uden for</b> canvas, så shaderen kan ikke nå dem. De får gelé fra en almindelig CSS-animation i stedet. Prøv den her: <button class="btn" id="cssJelly">Tryk på mig (CSS-gelé)</button></p>
+    </div>
+    <div class="try"><h3>Prøv selv</h3><ol>
+      <li>Vælg <b>Hele området</b> og <b>Slowmotion</b>. Hold øje med den grå linje og teksten under knappen.</li>
+      <li>Slå <b>Vis området</b> til. Hvorfor kan du med den gamle måde se en skarp kant ved den gule stiplede linje?
+        <details><summary>Svar</summary><p>Shaderen regner kun på pixels inden for området for at spare tid. Udenfor bliver intet flyttet, så der opstår et spring, hvor forskydningen pludselig stopper.</p></details></li>
+      <li>Sæt <b>Styrke</b> til 200 %. Bliver knappen nogensinde helt flad?
+        <details><summary>Svar</summary><p>Nej. Sammentrykningen er begrænset, så knappen altid har mindst 45 % af sin størrelse.</p></details></li>
+    </ol></div>
+  </section>
+
+  <!-- 5 -->
+  <section class="chap" id="k5" data-title="Huller">
+    <div class="head"><div class="n">5</div><div><h2>Huller i glas: alt handler om afstand</h2><p class="sub">Fra dovenskab.html</p></div></div>
+    <div class="tags"><span class="tag a">dovenskab.html</span></div>
+    <div class="text">
+      <p>Hvert hul er bare fire tal, som sendes til shaderen: <b>x, y, radius og alder</b>. For hver pixel regner shaderen afstanden til hullets kant ud. Afstanden er negativ indenfor og positiv udenfor. Det kaldes et <b>afstandsfelt</b>, og det bestemmer alt:</p>
+      <p>Inde i hullet hentes farven fra en spejlvendt, forstørret og farveomvendt udgave af siden. Tæt på kanten bliver det mørkt. Langs nogle udvalgte vinkler tegnes lyse, bugtede revner. De første øjeblikke lyser et glimt.</p>
+      <p><b>Klik i billedet for at skyde.</b></p>
+    </div>
+    <div class="demo" id="dHole"><canvas style="cursor:crosshair"></canvas><div class="bar"></div></div>
+    <div class="text">
+      <p>Den rigtige side har meget mere: krudtrøg, flyvende glassplinter, ringrevner som et edderkoppespind, lysbrydning i revnerne, en chokbølge, en smeltende stil, heling, og at hele siden knuses i skår, når man skyder mange gange. Men det hele bygger på det samme: afstand og vinkel til hullet.</p>
+      <p>Hvert hul får også sit eget faste tilfældige tal (et <b>frø</b>). Først brugte siden hullets plads på skærmen som tilfældighed, og så skiftede revnerne mønster, hver gang man scrollede.</p>
+    </div>
+    <div class="try"><h3>Prøv selv</h3><ol>
+      <li>Slå <b>Vis afstandsfeltet</b> til. Blå er indeni, orange er udenfor, og hver linje er 12 pixels længere væk.</li>
+      <li>Slå <b>Takket krater</b> fra. Nu er afstanden bare afstanden til en cirkel.</li>
+      <li>Skyd 9 gange. Hvad sker der med det første hul?
+        <details><summary>Svar</summary><p>Det forsvinder. Shaderen har plads til et fast antal huller (her 8, i den rigtige side 40), så det ældste bliver smidt ud.</p></details></li>
+    </ol></div>
+  </section>
+
+  <!-- 6 -->
+  <section class="chap" id="k6" data-title="Baggrundslys">
+    <div class="head"><div class="n">6</div><div><h2>Baggrundslys fra indholdet</h2><p class="sub">Fra dovenskab-levende.html</p></div></div>
+    <div class="tags"><span class="tag b">dovenskab-levende.html</span></div>
+    <div class="text">
+      <p>Farvede ting lyser svagt ud i den mørke baggrund omkring sig, ligesom lyset bag et fjernsyn. Det er lavet i fire trin. Klik dig igennem dem:</p>
+    </div>
+    <div class="demo" id="dGlow"><canvas></canvas><div class="read" id="glowRead"></div><div class="bar"></div></div>
+    <div class="text">
+      <p><b>Hvorfor 1/8 størrelse?</b> Et billede i 1/8 bredde og 1/8 højde har 64 gange færre pixels. Sløringen bliver derfor meget billigere, og den rækker 8 gange længere for samme arbejde.</p>
+      <p><b>Hvorfor kun på flader?</b> Shaderen tjekker, om pixlen har baggrundens eller kortenes farve. Kun der lægges lyset på. Ellers ville teksten blive grumset.</p>
+    </div>
+    <div class="try"><h3>Prøv selv</h3><ol>
+      <li>Gå til trin 4, og slå <b>Kun på flader</b> fra. Kig på teksten.</li>
+      <li>Bevæg musen hen over billedet. Lyset bliver kraftigere tæt på musen.</li>
+      <li>Sæt <b>Styrke</b> til 250 %. Hvor kommer den lyserøde farve under kortet fra?
+        <details><summary>Svar</summary><p>Fra kortets egen farve. Den slørede kopi af siden har smurt kortets farve ud over kanten, og den farve lægges oven på den mørke baggrund.</p></details></li>
+    </ol></div>
+  </section>
+
+  <!-- 7 -->
+  <section class="chap" id="k7" data-title="Klik og rulning">
+    <div class="head"><div class="n">7</div><div><h2>Klik og rulning: siden er bare et billede</h2><p class="sub">Begge sider</p></div></div>
+    <div class="tags"><span class="tag a">dovenskab.html</span><span class="tag b">dovenskab-levende.html</span></div>
+    <div class="text">
+      <p>Når WebGL tegner siden, kan den ikke scrolle af sig selv. JavaScript læser musehjulet, piletasterne og fingerens træk og flytter selv sektionerne i tegningen, med lidt fart, der aftager, når man slipper.</p>
+      <p>Men browseren ved ikke, at sektionerne er flyttet. Den tror, knappen stadig er der, hvor HTML'en ligger. Derfor fortæller siderne browseren, hvor hver sektion er tegnet, med <code>updateElementGeometry</code>. Først så rammer klik og hover det, du kan se.</p>
+      <p>Scroll med skyderen, og prøv at klikke på knappen.</p>
+    </div>
+    <div class="demo" id="dGeo">
+      <div class="geo" id="geo">
+        <div class="geo-drawn" id="geoDrawn">
+          <div class="geo-line" style="top:36px;width:58%"></div>
+          <div class="geo-line" style="top:60px;width:72%;opacity:.6"></div>
+          <div class="geo-line" style="top:82px;width:46%;opacity:.6"></div>
+          <div class="geo-btn" id="geoBtn">Kom i gang i morgen</div>
+          <div class="geo-line" style="top:190px;width:40%;opacity:.5"></div>
+          <div class="geo-line" style="top:214px;width:62%;opacity:.5"></div>
+        </div>
+        <button class="geo-hit" id="geoHit" aria-label="Knappens klikbare zone"></button>
+        <div class="geo-msg" id="geoMsg">Klik på knappen.</div>
+      </div>
+      <div class="bar"></div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="chap" id="k8" data-title="Ydelse">
+    <div class="head"><div class="n">8</div><div><h2>Ydelse: det dyreste var ikke shaderen</h2><p class="sub">Den vigtigste lærdom fra projektet</p></div></div>
+    <div class="text">
+      <p>Siderne beder browseren om en ny tegning med <code>requestPaint</code>. Først bad hvert klik om en ny tegning, mens den forrige stadig ventede. Hvert klik startede derfor en ekstra tegne-løkke, der kørte parallelt med de andre. Efter ti hurtige skud tegnede siden ti gange pr. frame, og alt hakkede.</p>
+      <p>Løsningen er en lille spærre: <b>højst én ventende tegning ad gangen</b>. Prøv selv. Hver løkke her laver lidt arbejde pr. frame, ligesom en rigtig tegning.</p>
+    </div>
+    <div class="demo" id="dLoops">
+      <div class="loops">
+        <canvas class="ball" id="ball"></canvas>
+        <div class="stats">
+          <div class="stat"><b id="sLoops">0</b><span>Tegne-løkker kører nu</span></div>
+          <div class="stat"><b id="sDraws">0</b><span>Tegninger pr. sekund</span></div>
+          <div class="stat"><b id="sFps">–</b><span>Billeder pr. sekund (kuglen)</span></div>
+        </div>
+      </div>
+      <div class="bar"></div>
+    </div>
+    <div class="rules">
+      <div class="rule"><b>Tegn kun, når noget bevæger sig</b><span>Står siden stille, tegnes der slet ikke. Et klik, et scroll eller en effekt starter tegningen igen. I dovenskab.html tegnes stillestående huller kun 12 gange i sekundet, fordi kun lysglimtene bevæger sig, og uden huller tegnes siden direkte uden hul-shaderen. Lige nu er der tegnet <b id="allFrames">0</b> frames i alle demoerne på siden det sidste sekund.</span></div>
+      <div class="rule"><b>Skadeskortet: bag færdige huller</b><span>I dovenskab.html står et hul stille efter et kvart sekund. Det tegnes så én gang ind i et skjult billede af hele siden, skadeskortet, og hver frame læser bare kortet. Kun nye huller og røg regnes levende. Målt i testen: 40 huller tog 21 ms pr. frame før og 3,5 ms bagefter, og 300 huller tager stadig 3,6 ms.</span></div>
+      <div class="rule"><b>Spring pixels langt fra effekten over</b><span>Shaderen tjekker først, om pixlen overhovedet er tæt på et hul eller en knap. Hvis ikke, går den videre med det samme.</span></div>
+      <div class="rule"><b>Automatisk lavere kvalitet</b><span>dovenskab.html måler, hvor lang tid hver frame tager, og slår de dyreste detaljer fra, hvis computeren har det svært.</span></div>
+      <div class="rule"><b>Lyset i 1/8 størrelse</b><span>Baggrundslyset regnes i et lille billede, så det næsten ikke koster noget.</span></div>
+      <div class="rule"><b>Hent kun det, der er ændret</b><span>HTML'en tages kun som nyt billede, når den ændrer sig, og browseren får kun ny placering, når der er scrollet.</span></div>
+      <div class="rule"><b>Pause uden for skærmen</b><span>Demoerne her stopper helt, når de ikke er synlige.</span></div>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="chap" id="k9" data-title="De to filer">
+    <div class="head"><div class="n">9</div><div><h2>De to filer side om side</h2><p class="sub">Samme motor, to forskellige formål</p></div></div>
+    <div class="wrapt"><table class="cmp">
+      <tr><th></th><th>dovenskab.html</th><th>dovenskab-levende.html</th></tr>
+      <tr><td>Idé</td><td>Fjollet: skyd huller i siden</td><td>Praktisk: et levende, subtilt UI</td></tr>
+      <tr><td>Udseende</td><td>Lyst tema</td><td>Darkmode</td></tr>
+      <tr><td>Fælles motor</td><td colspan="2">HTML i canvas → tekstur pr. sektion → skjult billede → shader → skærm. Egen rulning, placering til browseren, tegning kun ved bevægelse, almindelig side som reserve.</td></tr>
+      <tr><td>Shaderen laver</td><td>Huller, revner, røg, splinter, heling, knusning, smeltende stil</td><td>Gelé-tryk, fejl-rystelse med rød kant, succes-glimt, baggrundslys</td></tr>
+      <tr><td>Data til shaderen</td><td>Op til 40 levende huller (x, y, radius, alder og et frø) plus skadeskortet med alle færdige huller</td><td>Op til 8 effekter: element, type, alder og trykpunkt, plus et sløret billede af siden</td></tr>
+      <tr><td>Ekstra billeder</td><td>Et skjult billede i skærmstørrelse</td><td>Det samme plus to små billeder i 1/8 størrelse til lyset</td></tr>
+      <tr><td>Uden for canvas</td><td colspan="2">Kontrolpanel, Justér-panel og status-pillen er almindelig HTML ovenpå. I den levende side får de gelé med CSS.</td></tr>
+      <tr><td>Lyd</td><td>Skud, knas og glas, lavet med Web Audio</td><td>Små klik, summen ved fejl og et kling ved succes</td></tr>
+    </table></div>
+  </section>
+
+  <!-- 10 -->
+  <section class="chap" id="k10" data-title="Quiz">
+    <div class="head"><div class="n">10</div><div><h2>Quiz og ordliste</h2><p class="sub">Hvor meget sidder fast?</p></div></div>
+    <div id="quiz"></div>
+    <div class="score" id="score"></div>
+    <h3 style="margin-top:40px;font-size:22px">Ordliste</h3>
+    <dl class="words">
+      <div><dt>Shader</dt><dd>Et lille program, der kører på grafikkortet. Fragment-shaderen kører én gang for hver pixel og bestemmer dens farve.</dd></div>
+      <div><dt>Tekstur</dt><dd>Et billede, som ligger på grafikkortet, så shaderen kan slå farver op i det. Hver sektion af siden bliver til en tekstur.</dd></div>
+      <div><dt>Framebuffer (skjult billede)</dt><dd>Et billede, man kan tegne ind i i stedet for på skærmen. Siden samles først her, og shaderen læser så fra det.</dd></div>
+      <div><dt>Uniform</dt><dd>En værdi, som JavaScript sender til shaderen, fx tiden, musens placering eller en liste af huller. Den er ens for alle pixels.</dd></div>
+      <div><dt>Afstandsfelt</dt><dd>For hver pixel: afstanden til en form, negativ indenfor og positiv udenfor. Bruges til huller, knapkanter og glødende ringe.</dd></div>
+      <div><dt>HTML-in-canvas</dt><dd>En eksperimentel Chrome-funktion, der lader HTML ligge inde i et canvas og blive tegnet ind i WebGL som en tekstur.</dd></div>
+      <div><dt>Skærmskalering (devicePixelRatio)</dt><dd>Hvor mange rigtige pixels der er pr. CSS-pixel. På mange skærme er det 1,5 eller 2.</dd></div>
+      <div><dt>Reserve (fallback)</dt><dd>Det, siden viser, når den fine løsning ikke virker. Her: den almindelige HTML-side uden effekter.</dd></div>
+      <div><dt>requestPaint</dt><dd>Beder browseren om at tegne canvas igen. Højst én ventende ad gangen.</dd></div>
+      <div><dt>Sløring (blur)</dt><dd>Hver pixel bliver et vægtet gennemsnit af naboerne. Gøres i to retninger hver for sig, fordi det er meget hurtigere.</dd></div>
+    </dl>
+    <footer>Laves om, når siderne ændrer sig. Shaderne i demoerne er forenklede udgaver af dem i de rigtige sider.</footer>
+  </section>
+</main>
+
+<script>
+/* =====================================================
+   Fælles: en tegnet "hjemmeside" og en lille WebGL-motor
+   ===================================================== */
+const $ = id => document.getElementById(id);
+
+function rr(x, X, Y, W, H, R) {
+  x.beginPath();
+  x.moveTo(X + R, Y); x.arcTo(X + W, Y, X + W, Y + H, R); x.arcTo(X + W, Y + H, X, Y + H, R);
+  x.arcTo(X, Y + H, X, Y, R); x.arcTo(X, Y, X + W, Y, R); x.closePath();
+}
+function wrapText(x, text, X, Y, maxW, lh) {
+  let line = '', y = Y;
+  for (const w of text.split(' ')) {
+    const t = line ? line + ' ' + w : w;
+    if (x.measureText(t).width > maxW && line) { x.fillText(line, X, y); line = w; y += lh; } else line = t;
+  }
+  x.fillText(line, X, y);
+  return y;
+}
+// Tegner en lille udgave af Dovenskab-siden i et almindeligt 2D-canvas. Det bliver demoernes "HTML".
+function paintPage(w, h, dpr, variant) {
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  const x = c.getContext('2d');
+  x.scale(dpr, dpr);
+  const F = 'system-ui, "Segoe UI", sans-serif';
+  x.fillStyle = '#0b0a16'; x.fillRect(0, 0, w, h);
+  if (variant !== 'glow') {
+    let g = x.createRadialGradient(w * 0.12, h * 0.85, 0, w * 0.12, h * 0.85, 240);
+    g.addColorStop(0, 'rgba(139,109,255,.20)'); g.addColorStop(1, 'rgba(139,109,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    g = x.createRadialGradient(w * 0.88, h * 0.1, 0, w * 0.88, h * 0.1, 220);
+    g.addColorStop(0, 'rgba(255,95,168,.16)'); g.addColorStop(1, 'rgba(255,95,168,0)');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+  }
+  // menu
+  x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(0, 48, w, 1);
+  x.font = '800 17px ' + F; x.fillStyle = '#eeedff'; x.fillText('dovenskab', 22, 30);
+  const lw = x.measureText('dovenskab').width; x.fillStyle = '#8b6dff'; x.fillText('™', 22 + lw, 30);
+  if (w > 560) { x.font = '500 13px ' + F; x.fillStyle = '#a7a4c9'; ['Funktioner', 'Tal', 'Priser'].forEach((t, i) => x.fillText(t, w - 250 + i * 82, 30)); }
+  const L = 24, wide = w > 640, colW = wide ? w * 0.55 : w - 48;
+  let y = 72;
+  // lille etiket
+  x.font = '600 12px ' + F;
+  const et = '✨ Nyt: Dovenskab 4.0', ew = x.measureText(et).width + 22;
+  x.fillStyle = 'rgba(139,109,255,.16)'; rr(x, L, y, ew, 24, 12); x.fill();
+  x.fillStyle = '#c4b5ff'; x.fillText(et, L + 11, y + 16);
+  y += 62;
+  // overskrift
+  const fs = Math.max(22, Math.min(36, colW / 10.5));
+  x.font = '800 ' + fs + 'px ' + F; x.fillStyle = '#eeedff';
+  x.fillText('Den første app, der', L, y); y += fs * 1.12;
+  const iw = x.measureText('ingenting').width;
+  const gg = x.createLinearGradient(L, 0, L + iw, 0); gg.addColorStop(0, '#8b6dff'); gg.addColorStop(1, '#ff5fa8');
+  x.fillStyle = gg; x.fillText('ingenting', L, y);
+  x.fillStyle = '#eeedff'; x.fillText(' gør.', L + iw, y);
+  y += 30;
+  x.font = '400 14px ' + F; x.fillStyle = '#a7a4c9';
+  y = wrapText(x, 'Til dig, der vil mere ved at lave mindre. Dovenskab™ udsætter, udskyder og udsætter igen. Helt automatisk.', L, y, colW, 20);
+  y += 22;
+  // knapper
+  x.font = '600 14px ' + F;
+  const bt = 'Kom i gang i morgen', bw = x.measureText(bt).width + 40, bh = 44;
+  x.save(); x.shadowColor = 'rgba(139,109,255,.5)'; x.shadowBlur = 18; x.shadowOffsetY = 6;
+  x.fillStyle = '#8b6dff'; rr(x, L, y, bw, bh, 12); x.fill(); x.restore();
+  x.fillStyle = '#fff'; x.fillText(bt, L + 20, y + 27);
+  const btn = { x: L, y, w: bw, h: bh, r: 12 };
+  if (L + bw + 140 < (wide ? colW + L : w)) {
+    x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 1.5; rr(x, L + bw + 12, y + 0.75, 118, bh - 1.5, 12); x.stroke();
+    x.fillStyle = '#eeedff'; x.fillText('Se hvordan', L + bw + 32, y + 27);
+  }
+  y += bh + 30;
+  x.font = '400 12.5px ' + F; x.fillStyle = '#a7a4c9';
+  x.fillText('★★★★★ Elsket af 3 mennesker (to af dem er i familie)', L, y);
+  y += 14;
+  // grå streger (mere tekst længere nede)
+  if (variant === 'glow' && !wide) {
+    // smal skærm: et farvet kort og et grønt mærke nederst, så der er noget at lyse fra
+    const cy = Math.max(y + 22, h - 86), ch = Math.max(44, h - cy - 22);
+    const g2 = x.createLinearGradient(L, cy, w - L, cy + ch);
+    g2.addColorStop(0, '#6d4aff'); g2.addColorStop(0.6, '#9b5bff'); g2.addColorStop(1, '#ff5fa8');
+    x.fillStyle = g2; rr(x, L, cy, (w - 2 * L) * 0.6, ch, 16); x.fill();
+    x.fillStyle = '#fff'; x.font = '700 15px ' + F; x.fillText('Slumre ⭐ 99 kr', L + 16, cy + ch / 2 + 5);
+    x.fillStyle = 'rgba(46,224,181,.9)'; rr(x, L + (w - 2 * L) * 0.6 + 14, cy + ch / 2 - 15, (w - 2 * L) * 0.4 - 14, 30, 15); x.fill();
+    x.fillStyle = '#06261e'; x.font = '600 13px ' + F; x.fillText('✓ Intet gjort', L + (w - 2 * L) * 0.6 + 28, cy + ch / 2 + 5);
+  } else {
+    x.fillStyle = 'rgba(255,255,255,.12)';
+    for (let i = 0; i < 3 && y + 16 + i * 18 < h - 10; i++) { rr(x, L, y + 12 + i * 18, colW * (0.9 - i * 0.2), 8, 4); x.fill(); }
+  }
+  // kort til højre
+  if (wide) {
+    const cx = w * 0.62, cy = 76, cw = w * 0.38 - 26, ch = Math.min(h - 106, 250);
+    if (variant === 'glow') {
+      const g2 = x.createLinearGradient(cx, cy, cx + cw, cy + ch);
+      g2.addColorStop(0, '#6d4aff'); g2.addColorStop(0.6, '#9b5bff'); g2.addColorStop(1, '#ff5fa8');
+      x.fillStyle = g2; rr(x, cx, cy, cw, ch, 22); x.fill();
+      x.fillStyle = '#fff'; x.font = '700 16px ' + F; x.fillText('Slumre ⭐ Mest populær', cx + 22, cy + 38);
+      x.font = '800 40px ' + F; x.fillText('99 kr', cx + 22, cy + 92);
+      x.font = '400 14px ' + F;
+      ['✓ Ubegrænset udsættelse', '✓ AI-Siesta', '✓ Møde-kamuflage'].forEach((t, i) => { if (cy + 130 + i * 24 < cy + ch - 10) x.fillText(t, cx + 22, cy + 130 + i * 24); });
+      // mintgrønt mærke
+      x.font = '600 13px ' + F;
+      const mt = '✓ Intet gjort i dag', mw = x.measureText(mt).width + 26;
+      x.fillStyle = 'rgba(46,224,181,.9)'; rr(x, L, h - 46, mw, 28, 14); x.fill();
+      x.fillStyle = '#06261e'; x.fillText(mt, L + 13, h - 27);
+    } else {
+      x.fillStyle = '#16142a'; rr(x, cx, cy, cw, ch, 20); x.fill();
+      x.strokeStyle = 'rgba(255,255,255,.08)'; x.lineWidth = 1; rr(x, cx + 0.5, cy + 0.5, cw - 1, ch - 1, 20); x.stroke();
+      x.fillStyle = '#1d1a35'; rr(x, cx + 1, cy + 1, cw - 2, 34, 19); x.fill(); x.fillRect(cx + 1, cy + 18, cw - 2, 17);
+      x.fillStyle = '#3a3657'; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(cx + 20 + i * 15, cy + 18, 5, 0, 7); x.fill(); }
+      x.fillStyle = '#eeedff'; x.font = '800 36px ' + F; x.fillText('0 %', cx + 20, cy + 84);
+      x.fillStyle = '#a7a4c9'; x.font = '400 13px ' + F; x.fillText('Produktivitet denne uge', cx + 20, cy + 106);
+      const bars = [0.5, 0.3, 0.8, 0.25, 0.6, 0.2, 0.4], bwid = (cw - 40 - 6 * 8) / 7;
+      bars.forEach((v, i) => { const bh2 = 60 * v, bx = cx + 20 + i * (bwid + 8), by = cy + 180 - bh2;
+        const g3 = x.createLinearGradient(0, by, 0, by + bh2); g3.addColorStop(0, '#8b6dff'); g3.addColorStop(1, '#4b3a9e');
+        x.fillStyle = g3; rr(x, bx, by, bwid, bh2, 4); x.fill(); });
+      if (ch > 215) { x.font = '600 12.5px ' + F; const mt = '✓ Intet gjort i dag. Flot!', mw = x.measureText(mt).width + 24;
+        x.fillStyle = 'rgba(46,224,181,.14)'; rr(x, cx + 20, cy + 196, mw, 26, 13); x.fill(); x.fillStyle = '#5ef0c8'; x.fillText(mt, cx + 32, cy + 213); }
+    }
+  }
+  return { canvas: c, btn };
+}
+
+const HEAD = `
+  precision highp float;
+  uniform sampler2D uTex;
+  uniform vec2 uRes;     // billedets størrelse i CSS-pixels
+  uniform float uDpr, uTime;
+  vec3 scene(vec2 pc) { return texture2D(uTex, clamp(pc / uRes, vec2(0.001), vec2(0.999))).rgb; }
+  vec2 pixel() { return vec2(gl_FragCoord.x, uRes.y * uDpr - gl_FragCoord.y) / uDpr; }
+  float sdRoundRect(vec2 q, vec2 b, float r) { vec2 d = abs(q) - b + r; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r; }
+  float hash(float n) { return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
+`;
+const VERT = 'attribute vec2 aPos; void main() { gl_Position = vec4(aPos * 2.0 - 1.0, 0.0, 1.0); }';
+const FULL_VERT = 'attribute vec2 aPos; varying vec2 vUv; void main() { vUv = aPos; gl_Position = vec4(aPos * 2.0 - 1.0, 0.0, 1.0); }';
+
+function makeProg(gl, vs, fs, names) {
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o);
+    if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+  gl.bindAttribLocation(p, 0, 'aPos'); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}; names.forEach(n => u[n] = gl.getUniformLocation(p, n));
+  return { p, u };
+}
+function newTex(gl) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+
+let totalFrames = 0;
+const demos = [];
+// En demo: et canvas med en shader, der læser fra den tegnede side. Den tegner kun, når noget ændrer sig.
+function createDemo(root, o) {
+  const canvas = root.querySelector('canvas');
+  const bar = root.querySelector('.bar');
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false });
+  if (!gl) { canvas.insertAdjacentHTML('afterend', '<p class="nogl">Din browser kan ikke køre WebGL2, så demoen kan ikke vises.</p>'); canvas.remove(); return null; }
+  const d = { gl, canvas, root, bar, o, frames: 0, lastDraw: 0, visible: true, pending: false, time: 0, last: performance.now(), page: null, dpr: 1, cssW: 1, cssH: 1 };
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0,0, 1,0, 0,1, 0,1, 1,0, 1,1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  d.prog = makeProg(gl, VERT, HEAD + o.frag, ['uTex', 'uRes', 'uDpr', 'uTime', ...(o.uniforms || [])]);
+  d.tex = newTex(gl);
+  if (o.init) o.init(d);
+  d.resize = () => {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+    if (d.page && w === canvas.width && h === canvas.height) return;
+    canvas.width = w; canvas.height = h; d.dpr = dpr; d.cssW = w / dpr; d.cssH = h / dpr;
+    d.page = paintPage(d.cssW, d.cssH, dpr, o.page);
+    gl.bindTexture(gl.TEXTURE_2D, d.tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, d.page.canvas);
+    if (o.onResize) o.onResize(d);
+    d.kick();
+  };
+  d.kick = () => {
+    if (d.pending || !d.visible) return;                        // højst én ventende tegning
+    if (performance.now() - d.lastDraw > 100) d.last = performance.now();
+    d.pending = true;
+    requestAnimationFrame(now => { d.pending = false; d.draw(now); if (o.animating && o.animating(d)) d.kick(); });
+  };
+  d.draw = now => {
+    if (!d.page) return;                                       // størrelsen er ikke sat endnu
+    const dt = Math.min(Math.max((now - d.last) / 1000, 0), 0.1); d.last = now;
+    if (o.step) o.step(d, dt);
+    if (o.pre) o.pre(d);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.useProgram(d.prog.p);
+    const u = d.prog.u;
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, d.tex);
+    gl.uniform1i(u.uTex, 0); gl.uniform2f(u.uRes, d.cssW, d.cssH); gl.uniform1f(u.uDpr, d.dpr); gl.uniform1f(u.uTime, d.time);
+    if (o.set) o.set(d, u);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    if (o.post) o.post(d);
+    d.frames++; totalFrames++; d.lastDraw = performance.now();
+  };
+  d.toPage = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * d.cssW / r.width, y: (e.clientY - r.top) * d.cssH / r.height }; };
+  const badge = document.createElement('span'); badge.className = 'badge'; badge.innerHTML = '<i></i><span></span>';
+  bar.appendChild(badge); d.badge = badge;
+  new ResizeObserver(() => requestAnimationFrame(d.resize)).observe(canvas);
+  new IntersectionObserver(es => { d.visible = es[0].isIntersecting; if (d.visible) d.kick(); }).observe(canvas);
+  demos.push(d);
+  return d;
+}
+setInterval(() => {
+  const now = performance.now();
+  demos.forEach(d => {
+    const live = now - d.lastDraw < 300;
+    d.badge.firstChild.classList.toggle('live', live);
+    d.badge.lastChild.textContent = 'Tegnede frames: ' + d.frames + (live ? ' · tegner' : ' · står stille');
+  });
+}, 300);
+
+// Små hjælpere til knapper og skydere
+function slider(bar, label, min, max, val, fmt, on) {
+  const l = document.createElement('label'); l.className = 'ctl';
+  l.innerHTML = `<span>${label}</span><input type="range" min="${min}" max="${max}" value="${val}"><output></output>`;
+  const inp = l.querySelector('input'), out = l.querySelector('output');
+  const upd = () => { out.textContent = fmt(+inp.value); on(+inp.value); };
+  inp.addEventListener('input', upd); bar.insertBefore(l, bar.querySelector('.badge')); out.textContent = fmt(val);
+  return inp;
+}
+function toggle(bar, label, checked, on) {
+  const l = document.createElement('label'); l.className = 'tog';
+  l.innerHTML = `<input type="checkbox" ${checked ? 'checked' : ''}><span>${label}</span>`;
+  l.querySelector('input').addEventListener('change', e => on(e.target.checked));
+  bar.insertBefore(l, bar.querySelector('.badge'));
+}
+function button(bar, label, on, cls) {
+  const b = document.createElement('button'); b.className = 'btn ' + (cls || 'ghost'); b.textContent = label; b.onclick = on;
+  bar.insertBefore(b, bar.querySelector('.badge'));
+  return b;
+}
+function segmented(bar, labels, idx, on) {
+  const s = document.createElement('span'); s.className = 'seg';
+  const bs = labels.map((t, i) => { const b = document.createElement('button'); b.className = 'btn ghost' + (i === idx ? ' on' : ''); b.textContent = t;
+    b.onclick = () => { bs.forEach(x => x.classList.toggle('on', x === b)); on(i); }; s.appendChild(b); return b; });
+  bar.insertBefore(s, bar.querySelector('.badge'));
+  return bs;
+}
+
+/* =====================================================
+   Kapitel 1: rørledningen
+   ===================================================== */
+const PIPE = [
+  ['HTML og CSS', 'En helt almindelig side', 'Siden er skrevet som almindelig HTML og CSS og ligger inde i et <code>&lt;canvas&gt;</code>. Browseren laver layout, tekst, skrifttyper og CSS-effekter som altid. Knapper og felter er rigtige og virker.'],
+  ['Tekstur', 'Et billede pr. sektion', 'Med HTML-in-canvas tager browseren et billede af hver sektion (menu, forside, priser osv.) og lægger det på grafikkortet som en <b>tekstur</b>. Det sker kun, når HTML\'en faktisk ændrer sig, fx når en knaps tekst skifter.'],
+  ['Skjult billede', 'Siden samles', 'Sektionerne tegnes ind i et skjult billede på skærmens størrelse (en <b>framebuffer</b>). De forskydes efter, hvor langt man har scrollet, og menuen lægges fast øverst. Endnu ser man ingenting.'],
+  ['Shaderen', 'Hver pixel vælger sin farve', 'Nu kører <b>shaderen</b> én gang for hver pixel på skærmen. Den henter farven fra det skjulte billede, måske et andet sted fra (huller, gelé), og lægger lys, revner eller glimt ovenpå. Den får hullerne og effekterne som <b>uniforms</b> fra JavaScript.'],
+  ['Skærm og klik', 'Vises og virker', 'Resultatet vises på skærmen. Til sidst får browseren at vide, hvor hver sektion er tegnet, så klik og hover rammer de rigtige knapper (kapitel 7).'],
+];
+(function () {
+  const pipe = $('pipe'), info = $('pipeinfo');
+  const bs = PIPE.map((s, i) => {
+    if (i) { const a = document.createElement('span'); a.className = 'ar'; a.textContent = '→'; pipe.appendChild(a); }
+    const b = document.createElement('button'); b.innerHTML = `<small>Trin ${i + 1}</small><b>${s[0]}</b><small>${s[1]}</small>`;
+    b.onclick = () => { stop(); show(i); }; pipe.appendChild(b); return b;
+  });
+  let timer = null;
+  function show(i) { bs.forEach((b, j) => b.classList.toggle('on', j === i)); info.innerHTML = `<h3>${i + 1}. ${PIPE[i][0]}</h3><p>${PIPE[i][2]}</p>`; }
+  function stop() { clearInterval(timer); timer = null; $('pipePlay').textContent = '▶ Afspil'; }
+  $('pipePlay').onclick = () => {
+    if (timer) return stop();
+    let i = 0; show(0); $('pipePlay').textContent = '■ Stop';
+    timer = setInterval(() => { i++; if (i >= PIPE.length) return stop(); show(i); }, 2600);
+  };
+  show(0);
+})();
+
+/* =====================================================
+   Kapitel 2: krav, tjekket live
+   ===================================================== */
+(function () {
+  const c = document.createElement('canvas');
+  const proto = (window.WebGL2RenderingContext && WebGL2RenderingContext.prototype) || {};
+  const hic = typeof c.requestPaint === 'function' && ('texElementSubImage2D' in proto || 'texElementImage2D' in proto);
+  const webgl2 = !!window.WebGL2RenderingContext;
+  const served = /^https?:$/.test(location.protocol);
+  const chrome = !!(navigator.userAgentData && navigator.userAgentData.brands.some(b => /Chrome/.test(b.brand)));
+  const rows = [
+    [chrome ? 'ok' : 'no', 'Chrome', chrome ? 'Du bruger Chrome (eller en browser bygget på den).' : 'HTML-in-canvas findes kun i Chrome. Andre browsere viser den almindelige side.'],
+    [hic ? 'ok' : 'no', 'HTML-in-canvas slået til', hic ? 'Slået til. De rigtige sider kører med alle effekter.' : 'Ikke slået til her. Skriv <code>chrome://flags/#canvas-draw-element</code> i adresselinjen, vælg Enabled og genstart Chrome.'],
+    [webgl2 ? 'ok' : 'no', 'WebGL2', webgl2 ? 'Grafikkortet kan bruges fra siden.' : 'Din browser har ikke WebGL2.'],
+    [served ? 'ok' : 'no', 'En lille webserver', served ? 'Siden kommer fra ' + location.host + '. HTML-in-canvas virker ikke pålideligt, hvis man åbner filen direkte.' : 'Siden er åbnet direkte som fil. HTML-in-canvas virker ikke pålideligt sådan. Brug http://localhost:8080.'],
+    ['info', 'Ingen biblioteker og ingen build', 'Hver side er én HTML-fil med HTML, CSS, JavaScript og shaders. Intet skal installeres.'],
+    ['info', 'En reserve', 'Mangler HTML-in-canvas, eller går noget galt, vises siden som almindelig HTML uden effekter. Den går aldrig helt i stykker.'],
+  ];
+  $('checks').innerHTML = rows.map(r => `<div class="check"><span class="st ${r[0]}">${r[0] === 'ok' ? '✓' : r[0] === 'no' ? '!' : 'i'}</span><div><b>${r[1]}</b><span>${r[2]}</span></div></div>`).join('');
+})();
+
+/* =====================================================
+   Kapitel 3: bølge-demo
+   ===================================================== */
+const waveState = { amp: 10, wave: 26, motion: true, grid: false, probe: null };
+const dWave = createDemo($('dWave'), {
+  frag: `
+    uniform float uAmp, uWave, uGrid, uProbeOn;
+    uniform vec2 uProbe;
+    vec2 disp(vec2 p) { return uAmp * vec2(sin(p.y / uWave + uTime * 2.0), cos(p.x / uWave * 0.8 + uTime * 1.6)); }
+    float segDist(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0); return length(pa - ba * h); }
+    void main() {
+      vec2 p = pixel();
+      vec2 src = p + disp(p);          // stedet, pixlen henter sin farve fra
+      vec3 col = scene(src);
+      if (uGrid > 0.5) {
+        vec2 g = abs(fract(src / 40.0 + 0.5) - 0.5) * 40.0;
+        col = mix(col, vec3(0.18, 0.88, 0.71), (1.0 - smoothstep(0.5, 1.5, min(g.x, g.y))) * 0.8);
+      }
+      if (uProbeOn > 0.5) {
+        vec2 s2 = uProbe + disp(uProbe);
+        col = mix(col, vec3(1.0), (1.0 - smoothstep(0.6, 1.6, segDist(p, uProbe, s2))) * 0.9);
+        col = mix(col, vec3(1.0), 1.0 - smoothstep(1.0, 2.2, abs(length(p - uProbe) - 7.0)));
+        col = mix(col, vec3(0.18, 0.88, 0.71), 1.0 - smoothstep(3.5, 5.0, length(p - s2)));
+      }
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+  uniforms: ['uAmp', 'uWave', 'uGrid', 'uProbeOn', 'uProbe'],
+  step: (d, dt) => { if (waveState.motion) d.time += dt; },
+  animating: () => waveState.motion && waveState.amp > 0,
+  set: (d, u) => {
+    gl1(d).uniform1f(u.uAmp, waveState.amp); d.gl.uniform1f(u.uWave, waveState.wave); d.gl.uniform1f(u.uGrid, waveState.grid ? 1 : 0);
+    d.gl.uniform1f(u.uProbeOn, waveState.probe ? 1 : 0); d.gl.uniform2f(u.uProbe, waveState.probe ? waveState.probe.x : 0, waveState.probe ? waveState.probe.y : 0);
+    if (waveState.probe) {
+      const p = waveState.probe, t = d.time, a = waveState.amp, w = waveState.wave;
+      const sx = p.x + a * Math.sin(p.y / w + t * 2), sy = p.y + a * Math.cos(p.x / w * 0.8 + t * 1.6);
+      $('waveRead').innerHTML = `Pixlen på <b>(${Math.round(p.x)}, ${Math.round(p.y)})</b> henter sin farve fra <b>(${Math.round(sx)}, ${Math.round(sy)})</b>, ${Math.round(Math.hypot(sx - p.x, sy - p.y))} pixels væk.`;
+    }
+  },
+});
+function gl1(d) { return d.gl; }
+if (dWave) {
+  slider(dWave.bar, 'Forskydning', 0, 30, waveState.amp, v => v + ' px', v => { waveState.amp = v; dWave.kick(); });
+  slider(dWave.bar, 'Bølgelængde', 6, 80, waveState.wave, v => v + ' px', v => { waveState.wave = v; dWave.kick(); });
+  toggle(dWave.bar, 'Bevægelse', true, v => { waveState.motion = v; dWave.kick(); });
+  toggle(dWave.bar, 'Vis gitteret', false, v => { waveState.grid = v; dWave.kick(); });
+  dWave.canvas.addEventListener('pointermove', e => { waveState.probe = dWave.toPage(e); dWave.kick(); });
+  dWave.canvas.addEventListener('pointerleave', () => { waveState.probe = null; $('waveRead').textContent = 'Hold musen over billedet.'; dWave.kick(); });
+}
+
+/* =====================================================
+   Kapitel 4: gelé-demo
+   ===================================================== */
+const jelly = { age: 99, k: 1, only: true, slow: false, area: false, pt: { x: 0, y: 0 } };
+const dJelly = createDemo($('dJelly'), {
+  frag: `
+    uniform vec4 uBtn;
+    uniform float uAge, uK, uOnly, uArea;
+    uniform vec2 uPt;
+    vec2 bgPoint(vec2 q, vec2 hs, float sd) {
+      if (sd >= 3.0) return q;
+      vec2 m = hs - abs(q);
+      vec2 sg = vec2(q.x < 0.0 ? -1.0 : 1.0, q.y < 0.0 ? -1.0 : 1.0);
+      return m.x < m.y ? vec2(sg.x * (hs.x + 6.0), q.y) : vec2(q.x, sg.y * (hs.y + 6.0));
+    }
+    void main() {
+      vec2 p = pixel();
+      vec2 hs = uBtn.zw * 0.5, c = uBtn.xy + hs, q = p - c;
+      float sd = sdRoundRect(q, hs, 12.0);
+      vec3 col = scene(p);
+      vec2 box = hs * vec2(1.35, 1.45) + vec2(30.0, 26.0);       // området, shaderen regner på
+      if (uAge < 2.0 && abs(q.x) < box.x && abs(q.y) < box.y) {
+        float age = uAge, k = uK, e = exp(-age * 3.6);
+        vec2 s = max(1.0 - k * e * vec2(0.17 * cos(age * 20.0), 0.26 * cos(age * 20.0 + 1.1)), vec2(0.45));
+        float bulge = 1.0 - 0.35 * k * e * cos(age * 20.0) * (1.0 - min(dot(q / hs, q / hs), 2.0) * 0.5);
+        vec2 d = q / (s * max(bulge, 0.5)) - q;
+        d.x += q.y * 0.10 * k * e * sin(age * 15.0);
+        vec2 dp = q - uPt; float dd = length(dp);
+        d += dp / max(dd, 0.001) * sin(dd * 0.2 - age * 24.0) * e * exp(-dd / 90.0) * 3.5 * k;
+        float a;
+        if (uOnly < 0.5) {
+          col = scene(p + d);                                       // gammel måde: alt i området flyttes
+          a = 1.0 - smoothstep(-0.75, 0.75, sd);
+        } else {
+          a = 1.0 - smoothstep(-0.75, 0.75, sdRoundRect(q + d, hs, 12.0));   // dækker den bøjede knap pixlen?
+          col = mix(scene(c + bgPoint(q, hs, sd)), scene(p + d), a);
+        }
+        col += vec3(0.75, 0.7, 1.0) * exp(-age * 6.0) * exp(-dd / 55.0) * a * 0.16;
+      }
+      if (uArea > 0.5) {
+        float bx = max(abs(q.x) - box.x, abs(q.y) - box.y);
+        float dash = step(0.5, fract((p.x + p.y) / 14.0));
+        col = mix(col, vec3(0.94, 0.71, 0.16), (1.0 - smoothstep(0.5, 1.5, abs(bx))) * dash);
+      }
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+  uniforms: ['uBtn', 'uAge', 'uK', 'uOnly', 'uArea', 'uPt'],
+  step: (d, dt) => { if (jelly.age < 10) jelly.age += dt * (jelly.slow ? 0.22 : 1); },
+  animating: () => jelly.age < 1.9,
+  set: (d, u) => {
+    const b = d.page.btn, gl = d.gl;
+    gl.uniform4f(u.uBtn, b.x, b.y, b.w, b.h); gl.uniform1f(u.uAge, jelly.age); gl.uniform1f(u.uK, jelly.k);
+    gl.uniform1f(u.uOnly, jelly.only ? 1 : 0); gl.uniform1f(u.uArea, jelly.area ? 1 : 0); gl.uniform2f(u.uPt, jelly.pt.x, jelly.pt.y);
+  },
+});
+if (dJelly) {
+  segmented(dJelly.bar, ['Kun knappen (ny)', 'Hele området (gammel)'], 0, i => { jelly.only = i === 0; dJelly.kick(); });
+  slider(dJelly.bar, 'Styrke', 0, 200, 100, v => v + ' %', v => { jelly.k = v / 100; });
+  toggle(dJelly.bar, 'Slowmotion', false, v => { jelly.slow = v; });
+  toggle(dJelly.bar, 'Vis området', false, v => { jelly.area = v; dJelly.kick(); });
+  button(dJelly.bar, 'Tryk på knappen', () => { const b = dJelly.page.btn; jelly.pt = { x: -b.w * 0.25, y: 0 }; jelly.age = 0; dJelly.kick(); });
+  dJelly.canvas.addEventListener('pointerdown', e => {
+    const p = dJelly.toPage(e), b = dJelly.page.btn;
+    if (p.x < b.x || p.x > b.x + b.w || p.y < b.y || p.y > b.y + b.h) return;
+    jelly.pt = { x: p.x - (b.x + b.w / 2), y: p.y - (b.y + b.h / 2) }; jelly.age = 0; dJelly.kick();
+  });
+}
+$('cssJelly').addEventListener('pointerdown', e => { const b = e.currentTarget; b.classList.remove('gele'); void b.offsetWidth; b.classList.add('gele'); });
+$('cssJelly').addEventListener('animationend', e => e.currentTarget.classList.remove('gele'));
+
+/* =====================================================
+   Kapitel 5: huller
+   ===================================================== */
+const holes = { list: [], size: 34, cracks: 7, crater: true, crk: true, behind: true, field: false };
+const holeData = new Float32Array(32), seedData = new Float32Array(8);
+const dHole = createDemo($('dHole'), {
+  frag: `
+    uniform int uCount;
+    uniform vec4 uHoles[8];      // x, y, radius, alder
+    uniform float uSeed[8];      // fast tilfældigt tal pr. hul
+    uniform vec4 uLayers;        // krater, revner, siden bag hullet, vis afstandsfeltet
+    uniform float uCracks;
+    const float TAU = 6.2831853;
+    void main() {
+      vec2 p = pixel();
+      vec3 col = scene(p);
+      float inside = 0.0, crack = 0.0, flash = 0.0, eMin = 1e5;
+      vec2 hc = vec2(0.0), hdv = vec2(0.0);
+      for (int i = 0; i < 8; i++) {
+        if (i >= uCount) break;
+        vec4 h = uHoles[i]; float s = uSeed[i];
+        vec2 dv = p - h.xy; float d = length(dv);
+        float r = h.z * min(1.0, 0.35 + h.w * 8.0);
+        if (uLayers.w < 0.5 && d > r * 6.5 + 40.0) continue;     // langt fra hullet: spring over
+        float a = atan(dv.y, dv.x);
+        float n = 11.0, sec = (a / TAU + 0.5) * n, i0 = floor(sec);
+        float j = mix(hash(mod(i0, n) + s * 13.0), hash(mod(i0 + 1.0, n) + s * 13.0), fract(sec));
+        float e = uLayers.x > 0.5 ? d - r * (0.68 + 0.6 * j) : d - r;   // afstand til kanten
+        eMin = min(eMin, e);
+        float m = 1.0 - smoothstep(-1.0, 1.0, e);
+        if (m > inside) { inside = m; hc = h.xy; hdv = dv; }
+        if (uLayers.y > 0.5) {
+          for (int k = 0; k < 14; k++) {
+            if (float(k) >= uCracks) break;
+            float fk = float(k);
+            float ang = TAU * (fk + 0.7 * hash(s * 7.0 + fk)) / uCracks;
+            vec2 dir = vec2(cos(ang), sin(ang));
+            float along = dot(dv, dir);
+            float len = r * (2.2 + 3.2 * hash(s * 3.0 + fk * 1.7));
+            if (along < r * 0.4 || along > len) continue;
+            float t = along / len;
+            float side = dv.x * dir.y - dv.y * dir.x + sin(along * 0.11 + fk * 2.3 + s * 5.0) * 5.0 * t;
+            crack = max(crack, exp(-abs(side) / (0.5 + 1.3 * (1.0 - t))) * (1.0 - t * 0.8));
+          }
+        }
+        flash = max(flash, exp(-h.w * 12.0) * exp(-d / (r * 1.5)));
+      }
+      if (eMin < 1e4) {
+        col = mix(col, vec3(0.9, 0.95, 1.0), crack * 0.85);
+        col = mix(col, vec3(0.03), exp(-abs(eMin) / 1.8) * 0.8);
+        if (inside > 0.0) {
+          vec3 behind = vec3(0.0);
+          if (uLayers.z > 0.5) {
+            float slice = floor(p.y / 9.0);
+            vec2 src = hc - hdv * 0.5 + vec2((hash(slice + hc.x) - 0.5) * 14.0, 0.0);   // spejlvendt og forstørret
+            behind = (1.0 - scene(src)) * vec3(0.55, 0.85, 1.0);                          // farverne vendt om
+          }
+          col = mix(col, behind, inside);
+        }
+        col += vec3(1.0, 0.9, 0.7) * flash;
+        if (uLayers.w > 0.5) {
+          float line = 1.0 - smoothstep(0.5, 1.5, abs(fract(eMin / 12.0) - 0.5) * 12.0);
+          vec3 tint = eMin < 0.0 ? vec3(0.3, 0.6, 1.0) : vec3(1.0, 0.62, 0.2);
+          col = mix(col, tint, (0.16 + 0.6 * line) * exp(-max(eMin, 0.0) / 150.0));
+        }
+      }
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+  uniforms: ['uCount', 'uHoles', 'uSeed', 'uLayers', 'uCracks'],
+  step: (d, dt) => holes.list.forEach(h => h.age += dt),
+  animating: () => holes.list.some(h => h.age < 0.6),
+  set: (d, u) => {
+    const gl = d.gl;
+    holes.list.forEach((h, i) => { holeData.set([h.x, h.y, h.r, h.age], i * 4); seedData[i] = h.seed; });
+    gl.uniform1i(u.uCount, holes.list.length); gl.uniform4fv(u.uHoles, holeData); gl.uniform1fv(u.uSeed, seedData);
+    gl.uniform4f(u.uLayers, holes.crater ? 1 : 0, holes.crk ? 1 : 0, holes.behind ? 1 : 0, holes.field ? 1 : 0);
+    gl.uniform1f(u.uCracks, holes.cracks);
+  },
+});
+if (dHole) {
+  slider(dHole.bar, 'Størrelse', 14, 70, holes.size, v => v + ' px', v => { holes.size = v; });
+  slider(dHole.bar, 'Revner', 0, 14, holes.cracks, v => String(v), v => { holes.cracks = v; dHole.kick(); });
+  toggle(dHole.bar, 'Takket krater', true, v => { holes.crater = v; dHole.kick(); });
+  toggle(dHole.bar, 'Revner', true, v => { holes.crk = v; dHole.kick(); });
+  toggle(dHole.bar, 'Siden bag hullet', true, v => { holes.behind = v; dHole.kick(); });
+  toggle(dHole.bar, 'Vis afstandsfeltet', false, v => { holes.field = v; dHole.kick(); });
+  button(dHole.bar, 'Ryd huller', () => { holes.list = []; dHole.kick(); });
+  dHole.canvas.addEventListener('pointerdown', e => {
+    const p = dHole.toPage(e);
+    holes.list.push({ x: p.x, y: p.y, r: holes.size, age: 0, seed: Math.random() * 100 });
+    if (holes.list.length > 8) holes.list.shift();            // plads til 8: det ældste ryger ud
+    dHole.kick();
+  });
+}
+
+/* =====================================================
+   Kapitel 6: baggrundslys
+   ===================================================== */
+const glow = { stage: 0, k: 1, mask: true, mouse: { x: -1e4, y: -1e4 } };
+const GLOW_TEXT = [
+  '<b>Trin 1:</b> Originalen. Sådan ser siden ud uden baggrundslys.',
+  '<b>Trin 2:</b> Siden skaleres ned til 1/8 bredde og 1/8 højde. Her vist med synlige blokke, så du kan se, hvor få pixels der er tilbage.',
+  '<b>Trin 3:</b> Det lille billede sløres tre gange, hver gang med længere rækkevidde. Nu er farverne smurt ud over et stort område (vist lidt lysere).',
+  '<b>Trin 4:</b> Den slørede farve lægges oven på de mørke flader, men ikke oven på tekst og ikoner. Bevæg musen hen over billedet.',
+];
+const dGlow = createDemo($('dGlow'), {
+  page: 'glow',
+  frag: `
+    uniform sampler2D uGlow;
+    uniform vec2 uGlowSize, uMouse;
+    uniform float uStage, uK, uMask;
+    void main() {
+      vec2 p = pixel(), uv = p / uRes;
+      vec3 col = scene(p);
+      if (uStage > 0.5 && uStage < 1.5) {
+        col = texture2D(uGlow, (floor(uv * uGlowSize) + 0.5) / uGlowSize).rgb;   // synlige blokke
+      } else if (uStage > 1.5 && uStage < 2.5) {
+        col = texture2D(uGlow, uv).rgb * 1.5;
+      } else if (uStage > 2.5) {
+        vec3 g = texture2D(uGlow, uv).rgb;
+        vec3 chroma = g - vec3(dot(g, vec3(0.299, 0.587, 0.114)));
+        float flatA = 1.0 - smoothstep(0.04, 0.12, min(distance(col, vec3(0.043, 0.039, 0.086)), distance(col, vec3(0.086, 0.078, 0.165))));
+        if (uMask < 0.5) flatA = 1.0;
+        float near = 1.0 + 0.9 * exp(-length(p - uMouse) / 240.0);
+        vec3 spill = max(g - col, 0.0) * (0.25 + 2.2 * length(chroma)) + chroma * 0.35;
+        col += spill * uK * flatA * near;
+      }
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+  uniforms: ['uGlow', 'uGlowSize', 'uMouse', 'uStage', 'uK', 'uMask'],
+  init: d => {
+    const gl = d.gl;
+    d.down = makeProg(gl, FULL_VERT, `precision mediump float; varying vec2 vUv; uniform sampler2D uSrc; uniform vec2 uTexel;
+      void main() { vec3 c = texture2D(uSrc, vUv + uTexel * vec2(-2.0, -2.0)).rgb + texture2D(uSrc, vUv + uTexel * vec2(2.0, -2.0)).rgb
+        + texture2D(uSrc, vUv + uTexel * vec2(-2.0, 2.0)).rgb + texture2D(uSrc, vUv + uTexel * vec2(2.0, 2.0)).rgb; gl_FragColor = vec4(c * 0.25, 1.0); }`, ['uSrc', 'uTexel']);
+    d.blur = makeProg(gl, FULL_VERT, `precision mediump float; varying vec2 vUv; uniform sampler2D uSrc; uniform vec2 uTexel, uDir;
+      void main() { vec2 o1 = uDir * uTexel * 1.3846, o2 = uDir * uTexel * 3.2308;
+        vec3 c = texture2D(uSrc, vUv).rgb * 0.2270 + (texture2D(uSrc, vUv + o1).rgb + texture2D(uSrc, vUv - o1).rgb) * 0.3162
+          + (texture2D(uSrc, vUv + o2).rgb + texture2D(uSrc, vUv - o2).rgb) * 0.0703; gl_FragColor = vec4(c, 1.0); }`, ['uSrc', 'uTexel', 'uDir']);
+    d.gTex = [newTex(gl), newTex(gl)]; d.gFbo = [gl.createFramebuffer(), gl.createFramebuffer()];
+  },
+  onResize: d => {
+    const gl = d.gl;
+    d.gw = Math.ceil(d.canvas.width / 8); d.gh = Math.ceil(d.canvas.height / 8);
+    for (let i = 0; i < 2; i++) {
+      gl.bindTexture(gl.TEXTURE_2D, d.gTex[i]);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, d.gw, d.gh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, d.gFbo[i]);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, d.gTex[i], 0);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  },
+  pre: d => {
+    if (glow.stage === 0 || !d.gw) return;
+    const gl = d.gl;
+    gl.viewport(0, 0, d.gw, d.gh);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.useProgram(d.down.p);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, d.gFbo[0]);
+    gl.bindTexture(gl.TEXTURE_2D, d.tex);
+    gl.uniform1i(d.down.u.uSrc, 0); gl.uniform2f(d.down.u.uTexel, 1 / d.canvas.width, 1 / d.canvas.height);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    if (glow.stage < 2) return;
+    gl.useProgram(d.blur.p);
+    gl.uniform1i(d.blur.u.uSrc, 0); gl.uniform2f(d.blur.u.uTexel, 1 / d.gw, 1 / d.gh);
+    const pass = (src, dst, dx, dy) => { gl.bindFramebuffer(gl.FRAMEBUFFER, d.gFbo[dst]); gl.bindTexture(gl.TEXTURE_2D, d.gTex[src]); gl.uniform2f(d.blur.u.uDir, dx, dy); gl.drawArrays(gl.TRIANGLES, 0, 6); };
+    for (const s of [1, 2, 3]) { pass(0, 1, s, 0); pass(1, 0, 0, s); }
+  },
+  set: (d, u) => {
+    const gl = d.gl;
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, d.gTex[0]); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(u.uGlow, 1); gl.uniform2f(u.uGlowSize, d.gw, d.gh); gl.uniform2f(u.uMouse, glow.mouse.x, glow.mouse.y);
+    gl.uniform1f(u.uStage, glow.stage); gl.uniform1f(u.uK, glow.k); gl.uniform1f(u.uMask, glow.mask ? 1 : 0);
+  },
+  post: d => { const gl = d.gl; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); },
+});
+if (dGlow) {
+  const setStage = i => { glow.stage = i; $('glowRead').innerHTML = GLOW_TEXT[i]; dGlow.kick(); };
+  segmented(dGlow.bar, ['1 Originalen', '2 Skaleret ned', '3 Sløret', '4 Lagt på fladerne'], 0, setStage);
+  slider(dGlow.bar, 'Styrke', 0, 250, 100, v => v + ' %', v => { glow.k = v / 100; dGlow.kick(); });
+  toggle(dGlow.bar, 'Kun på flader', true, v => { glow.mask = v; dGlow.kick(); });
+  setStage(0);
+  dGlow.canvas.addEventListener('pointermove', e => { glow.mouse = dGlow.toPage(e); if (glow.stage === 3) dGlow.kick(); });
+  dGlow.canvas.addEventListener('pointerleave', () => { glow.mouse = { x: -1e4, y: -1e4 }; if (glow.stage === 3) dGlow.kick(); });
+}
+
+/* =====================================================
+   Kapitel 7: klik og placering
+   ===================================================== */
+(function () {
+  const geo = $('geo'), drawn = $('geoDrawn'), hit = $('geoHit'), msg = $('geoMsg'), bar = $('dGeo').querySelector('.bar');
+  let scroll = 0, follow = false;
+  const place = () => { drawn.style.transform = `translateY(${-scroll}px)`; hit.style.transform = follow ? `translateY(${-scroll}px)` : 'none'; };
+  const say = (t, c) => { msg.textContent = t; msg.className = 'geo-msg ' + (c || ''); };
+  const s = document.createElement('label'); s.className = 'ctl';
+  s.innerHTML = '<span>Scroll</span><input type="range" min="0" max="90" value="0"><output>0 px</output>';
+  s.querySelector('input').addEventListener('input', e => { scroll = +e.target.value; s.querySelector('output').textContent = scroll + ' px'; place(); });
+  bar.appendChild(s);
+  const t1 = document.createElement('label'); t1.className = 'tog';
+  t1.innerHTML = '<input type="checkbox"><span>Fortæl browseren, hvor knappen er tegnet</span>';
+  t1.querySelector('input').onchange = e => { follow = e.target.checked; place(); };
+  bar.appendChild(t1);
+  const t2 = document.createElement('label'); t2.className = 'tog';
+  t2.innerHTML = '<input type="checkbox"><span>Vis, hvor browseren tror, knappen er</span>';
+  t2.querySelector('input').onchange = e => geo.classList.toggle('show', e.target.checked);
+  bar.appendChild(t2);
+  hit.addEventListener('click', e => {
+    e.stopPropagation();
+    const b = $('geoBtn'); b.classList.remove('gele'); void b.offsetWidth; b.classList.add('gele');
+    if (scroll > 46 && !follow) say('Klikket ramte knappen, men du klikkede et sted, hvor knappen ikke er tegnet.', 'bad');
+    else say('Ramt! Knappen reagerede.', 'ok');
+  });
+  $('geoBtn').addEventListener('animationend', e => e.currentTarget.classList.remove('gele'));
+  geo.addEventListener('click', e => {
+    const r = $('geoBtn').getBoundingClientRect();
+    const onDrawn = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    say(onDrawn ? 'Forbi! Du klikkede på knappen, du kan se, men browseren tror, den ligger et andet sted.' : 'Du klikkede ved siden af knappen.', onDrawn ? 'bad' : '');
+  });
+  place();
+})();
+
+/* =====================================================
+   Kapitel 8: tegne-løkker
+   ===================================================== */
+(function () {
+  const bar = $('dLoops').querySelector('.bar');
+  let lock = true, draws = 0, active = [];
+  const ball = $('ball'), bx = ball.getContext('2d');
+  let ballOn = false, ballUntil = 0, bt = 0, fpsN = 0, fpsT = performance.now();
+  function busy(ms) { const t = performance.now(); while (performance.now() - t < ms) {} }
+  function click() {
+    const now = performance.now();
+    if (lock && active.length) { active[0].until = now + 2500; }        // spærre: forlæng den løkke, der allerede kører
+    else if (active.length < 25) {
+      const L = { until: now + 2500 };
+      active.push(L);
+      const step = () => {
+        busy(3);                                                          // "tegningen" koster lidt tid
+        draws++;
+        if (performance.now() < L.until) requestAnimationFrame(step);
+        else active.splice(active.indexOf(L), 1);
+      };
+      requestAnimationFrame(step);
+    }
+    ballUntil = now + 3000;
+    if (!ballOn) { ballOn = true; requestAnimationFrame(drawBall); }
+  }
+  function drawBall(now) {
+    const dpr = Math.min(devicePixelRatio || 1, 2), w = ball.clientWidth, h = ball.clientHeight;
+    if (ball.width !== Math.round(w * dpr)) { ball.width = Math.round(w * dpr); ball.height = Math.round(h * dpr); }
+    bx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    bx.fillStyle = '#0b0a16'; bx.fillRect(0, 0, w, h);
+    bt += 1 / 60;
+    const x = 30 + (w - 60) * (0.5 + 0.5 * Math.sin(now / 420));
+    bx.fillStyle = '#8b6dff'; bx.beginPath(); bx.arc(x, h / 2, 16, 0, 7); bx.fill();
+    fpsN++;
+    if (now < ballUntil || active.length) requestAnimationFrame(drawBall); else { ballOn = false; }
+  }
+  setInterval(() => {
+    const now = performance.now(), sec = (now - fpsT) / 1000;
+    $('sLoops').textContent = active.length;
+    $('sDraws').textContent = Math.round(draws / sec);
+    $('sFps').textContent = ballOn ? Math.round(fpsN / sec) : '–';
+    draws = 0; fpsN = 0; fpsT = now;
+  }, 500);
+  const l = document.createElement('label'); l.className = 'tog';
+  l.innerHTML = '<input type="checkbox" checked><span>Spærre: højst én ventende tegning</span>';
+  l.querySelector('input').onchange = e => { lock = e.target.checked; };
+  bar.appendChild(l);
+  const b1 = document.createElement('button'); b1.className = 'btn'; b1.textContent = 'Klik'; b1.onclick = click; bar.appendChild(b1);
+  const b2 = document.createElement('button'); b2.className = 'btn ghost'; b2.textContent = 'Klik 15 gange hurtigt';
+  b2.onclick = () => { for (let i = 0; i < 15; i++) setTimeout(click, i * 70); }; bar.appendChild(b2);
+  let last = totalFrames;
+  setInterval(() => { $('allFrames').textContent = totalFrames - last; last = totalFrames; }, 1000);
+})();
+
+/* =====================================================
+   Kapitel 10: quiz
+   ===================================================== */
+const QUIZ = [
+  ['Hvad gør fragment-shaderen for hver eneste pixel?', ['Henter en farve fra et sted i billedet af siden og ændrer den måske', 'Tegner HTML\'en forfra med CSS', 'Flytter pixlen hen til et nyt sted på skærmen'], 0,
+    'Shaderen kan ikke flytte pixels. Den kan kun vælge, hvor farven hentes fra. Det er hele tricket bag bølger, huller og gelé.'],
+  ['Hvorfor vred teksten omkring knappen sig i den første gelé?', ['Fordi CSS-animationen ramte hele siden', 'Fordi shaderen flyttede alle pixels i et område, ikke kun knappens', 'Fordi siden scrollede samtidig'], 1,
+    'Nu spørger shaderen for hver pixel, om den bøjede knap dækker den. Kun de pixels viser knappen. Resten viser den uændrede side.'],
+  ['Hvordan ved shaderen, om en pixel er inde i et hul?', ['Den regner afstanden til hullets kant ud: negativ indenfor, positiv udenfor', 'Browseren fortæller det', 'Den tjekker pixlens farve'], 0,
+    'Det kaldes et afstandsfelt. Samme idé bruges til knappernes kant, den røde fejl-ring og den grønne succes-ring.'],
+  ['Hvorfor skaleres siden ned til 1/8, før den sløres?', ['For at teksten bliver skarpere', 'Det er 64 gange færre pixels, og sløringen rækker 8 gange længere', 'Fordi grafikkortet kun kan sløre små billeder'], 1,
+    'Et lille billede er hurtigt at sløre, og når det strækkes ud igen, dækker sløringen et stort område. Lyset skal alligevel være blødt.'],
+  ['Hvorfor kan man klikke på knapperne, selvom WebGL tegner dem et andet sted, når man scroller?', ['Klik virker aldrig i canvas', 'Siden fortæller browseren, hvor hver sektion er tegnet (updateElementGeometry)', 'Knapperne ligger uden for canvas'], 1,
+    'Uden den besked tror browseren, at knapperne stadig ligger det oprindelige sted, og klik rammer forkert.'],
+  ['Hvad var den største ydelsesfejl i dovenskab.html?', ['Shaderen havde for mange revner', 'Hvert klik startede en ekstra tegne-løkke', 'Lyden blev afspillet for tit'], 1,
+    'Ti hurtige skud gav ti løkker, der alle tegnede hver frame. En spærre med højst én ventende tegning løste det.'],
+  ['Hvad sker der, hvis browseren ikke har HTML-in-canvas?', ['Siden bliver hvid', 'Den almindelige side vises uden effekter', 'Man får en fejlbesked i stedet for siden'], 1,
+    'Siderne tjekker først, om funktionen findes. Ellers flyttes HTML\'en ud af canvas og vises som en helt normal side.'],
+];
+(function () {
+  let right = 0, answered = 0;
+  $('quiz').innerHTML = QUIZ.map((q, i) => `<div class="q" data-i="${i}"><h3>${i + 1}. ${q[0]}</h3><div class="opts">${q[1].map((o, j) => `<button data-j="${j}">${o}</button>`).join('')}</div><div class="why" hidden></div></div>`).join('');
+  $('quiz').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const box = b.closest('.q'), q = QUIZ[+box.dataset.i], j = +b.dataset.j;
+    if (box.dataset.done) return;
+    box.dataset.done = 1; answered++;
+    box.querySelectorAll('button').forEach((x, k) => { x.disabled = true; if (k === q[2]) x.classList.add('right'); });
+    if (j === q[2]) right++; else b.classList.add('wrong');
+    const why = box.querySelector('.why'); why.hidden = false; why.textContent = (j === q[2] ? 'Rigtigt. ' : 'Ikke helt. ') + q[3];
+    $('score').textContent = `${right} af ${answered} rigtige` + (answered === QUIZ.length ? (right === QUIZ.length ? ' · Alle rigtige! Du kan sagtens bygge den næste selv.' : ' · Godt gået. Prøv demoerne igen for dem, der drillede.') : '');
+  });
+})();
+
+/* =====================================================
+   Kapitel-menu og fremskridt
+   ===================================================== */
+(function () {
+  const chaps = [...document.querySelectorAll('.chap')];
+  $('toc').innerHTML = chaps.map((c, i) => `<a href="#${c.id}">${i + 1}. ${c.dataset.title}</a>`).join('');
+  const links = [...$('toc').querySelectorAll('a')];
+  const upd = () => {
+    const y = scrollY + 120;
+    let cur = 0; chaps.forEach((c, i) => { if (c.offsetTop <= y) cur = i; });
+    links.forEach((a, i) => a.classList.toggle('on', i === cur));
+    const max = document.documentElement.scrollHeight - innerHeight;
+    $('prog').style.width = (max > 0 ? scrollY / max * 100 : 0) + '%';
+  };
+  addEventListener('scroll', upd, { passive: true }); upd();
+})();
+</script>
+</body>
+</html>

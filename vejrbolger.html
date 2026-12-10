@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vejr-bølger – DMI styrer farvebølgerne</title>
+<style>
+  :root { --bg:#080a10; --panel:#10131c; --kant:#222838; --tekst:#e3e8f2; --dæmpet:#8a93a8; --accent:#7fd4ff; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--tekst); font:15px/1.45 system-ui,"Segoe UI",sans-serif; }
+  body { display:grid; grid-template-columns:1fr 360px; height:100vh; }
+  #scene { position:relative; overflow:hidden; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #labels { position:absolute; left:0; right:0; bottom:0; display:flex; pointer-events:none; }
+  .by { flex:1; text-align:center; padding:0 6px 18px; text-shadow:0 1px 10px #000, 0 0 3px #000; }
+  .by .krone { height:26px; font-size:22px; }
+  .by .navn { font-size:15px; letter-spacing:.14em; text-transform:uppercase; opacity:.92; }
+  .by .grader { font-size:clamp(26px,4.4vw,54px); font-weight:700; line-height:1.05; font-variant-numeric:tabular-nums; }
+  .by .humør { font-size:12px; opacity:.9; min-height:32px; margin-top:2px; }
+  .by .drama { height:5px; background:rgba(255,255,255,.2); border-radius:3px; margin:6px auto 0; max-width:110px; overflow:hidden; }
+  .by .drama i { display:block; height:100%; background:#fff; width:0; transition:width .3s; }
+  #top { position:absolute; left:18px; top:14px; text-shadow:0 1px 8px #000; pointer-events:none; }
+  #top b { font-size:18px; } #top span { font-size:12px; opacity:.85; }
+  aside { background:var(--panel); border-left:1px solid var(--kant); overflow-y:auto; padding:16px 18px 40px; }
+  h1 { font-size:20px; margin:0 0 2px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--dæmpet); margin:22px 0 8px; }
+  p { margin:6px 0; } .lille { color:var(--dæmpet); font-size:13px; }
+  .række { display:grid; grid-template-columns:112px 1fr 64px; gap:8px; align-items:center; margin:6px 0; }
+  .række output { text-align:right; color:var(--accent); font-size:13px; font-variant-numeric:tabular-nums; }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  button { background:#171c2a; color:var(--tekst); border:1px solid var(--kant); border-radius:8px; padding:7px 11px; font:inherit; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  .knapper { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+  .skala { height:10px; border-radius:5px; background:linear-gradient(90deg,#1a3f8f,#59c6ff,#7dffb0,#ffcb4d,#ff5a1f,#ff2f8a); margin:4px 0 2px; }
+  .skala-tekst { display:flex; justify-content:space-between; font-size:11px; color:var(--dæmpet); }
+  ul.udf { list-style:none; padding:0; margin:0; }
+  ul.udf li { padding:6px 0 6px 28px; position:relative; border-bottom:1px solid #151a26; font-size:14px; }
+  ul.udf li::before { content:"○"; position:absolute; left:4px; color:var(--dæmpet); }
+  ul.udf li.klaret { color:var(--accent); } ul.udf li.klaret::before { content:"✔"; color:var(--accent); }
+  details { background:#131825; border:1px solid var(--kant); border-radius:10px; padding:8px 12px; margin:6px 0; }
+  summary { cursor:pointer; font-weight:600; } details p { font-size:14px; }
+  code { background:#1b2233; padding:0 5px; border-radius:4px; font-size:13px; }
+  .fejl { padding:30px; color:#ff9b9b; }
+  @media (max-width:800px) { body{grid-template-columns:1fr;grid-template-rows:62vh auto;height:auto;} aside{border-left:0;border-top:1px solid var(--kant);} .by .humør{display:none;} }
+</style>
+</head>
+<body>
+
+<div id="scene">
+  <canvas id="c"></canvas>
+  <div id="top"><b>Vejr-bølger</b><br><span>Temperaturen fra DMI styrer farve, fart og kaos</span></div>
+  <div id="labels"></div>
+</div>
+
+<aside>
+  <h1>🌡 Vejr-bølger</h1>
+  <p class="lille">Hver stribe er en by. Dens bølger bliver styret af byens temperatur: kulde giver langsomme, iskolde bølger, og varme giver hysteriske, orange bølger. Tallene er ægte målinger fra DMI <b>10. dec. 2026 kl. 09:50 UTC</b>. Siden kan ikke hente nye selv, men du kan ændre temperaturerne nedenfor og se, hvad der sker.</p>
+
+  <h2>Hvad nu hvis?</h2>
+  <div class="række"><label for="offset">Alle byer</label><input id="offset" type="range" min="-25" max="40" step="0.5" value="0"><output></output></div>
+  <p class="lille">Træk til højre for at lægge grader oven i alle byer. Prøv +20, hvis du vil have klimaforandringer på 5 sekunder.</p>
+  <div id="byglidere"></div>
+  <div class="knapper">
+    <button id="nulstil">Tilbage til DMI</button>
+    <button id="tilfældig">🎲 Tilfældigt vejr</button>
+    <button id="pause">⏸ Pause</button>
+  </div>
+
+  <h2>Justér bølgerne</h2>
+  <div class="række"><label for="fart">Fart</label><input id="fart" type="range" min="0.1" max="3" step="0.05" value="1"><output></output></div>
+  <div class="række"><label for="kaos">Kaos-overdrivelse</label><input id="kaos" type="range" min="0" max="3" step="0.05" value="1"><output></output></div>
+  <div class="række"><label for="tæthed">Bølge-tæthed</label><input id="tæthed" type="range" min="0.5" max="4" step="0.05" value="1.6"><output></output></div>
+  <div class="række"><label for="blød">Blødhed</label><input id="blød" type="range" min="0" max="0.5" step="0.01" value="0.18"><output></output></div>
+  <p class="lille">Blødhed 0 giver skarpe striber. Helt oppe flyder byerne sammen til ét stort vejrkort.</p>
+
+  <h2>Farve = temperatur</h2>
+  <div class="skala"></div>
+  <div class="skala-tekst"><span>−10°</span><span>0°</span><span>10°</span><span>20°</span><span>35°</span></div>
+
+  <h2>Udfordringer</h2>
+  <ul class="udf" id="udf">
+    <li data-u="frys">Få alle fem byer under 0 grader</li>
+    <li data-u="hysterisk">Lav en by, der er over 30 grader</li>
+    <li data-u="aalborg">Gør Aalborg varmere end Esbjerg</li>
+    <li data-u="skarp">Skru blødhed helt ned til 0 (skarpe striber)</li>
+    <li data-u="klima">Læg mindst 20 grader oven i alle byer</li>
+    <li data-u="kaos">Skru kaos-overdrivelsen helt op og se, hvad der sker med en varm by</li>
+  </ul>
+
+  <h2>Sådan virker den</h2>
+  <details>
+    <summary>1. Fra grader til udseende</summary>
+    <p>Shaderen laver først et tal <code>n</code> fra 0 til 1 ud fra temperaturen (−10° bliver 0, 35° bliver 1). Det tal styrer både farverne, hvor hurtigt bølgerne bevæger sig og hvor meget de bliver forvrænget.</p>
+  </details>
+  <details>
+    <summary>2. Bølgerne er sinus oven på sinus</summary>
+    <p>En bølge er <code>sin()</code> af en position. Shaderen skubber først positionen rundt flere gange med flere sinus-kurver, og så bliver mønsteret krøllet og organisk. Jo varmere, jo kraftigere skub, og jo mere kaos.</p>
+  </details>
+  <details>
+    <summary>3. Hver by har sit eget ur</summary>
+    <p>Hvis fart gøres af tiden gange hastigheden, hopper bølgerne, når hastigheden skifter. Derfor lægger JavaScript lidt til en egen fase for hver by hver frame, og fasen sendes til shaderen. Så ændrer fart sig blødt, når du trækker i en skyder.</p>
+  </details>
+  <details>
+    <summary>4. Striberne og blødheden</summary>
+    <p>Pixlens x-position afgør, hvilken by den hører til. Nær grænsen blandes de to nabobyers temperatur og fase sammen. Blødhed-skyderen bestemmer, hvor bredt blandingen er.</p>
+  </details>
+</aside>
+
+<script>
+"use strict";
+// Ægte DMI-målinger, 10. dec. 2026 kl. 09:50 UTC
+const BYER = [
+  { navn: "Aalborg", dmi: 0.1 },
+  { navn: "Aarhus", dmi: 2.3 },
+  { navn: "København", dmi: 3.8 },
+  { navn: "Odense", dmi: 4.2 },
+  { navn: "Esbjerg", dmi: 4.76 },
+];
+const N = BYER.length;
+
+const canvas = document.getElementById("c");
+const gl = canvas.getContext("webgl2", { antialias: false });
+if (!gl) { document.getElementById("scene").innerHTML = '<div class="fejl">Din browser kan ikke WebGL2. Prøv Chrome eller Edge.</div>'; throw new Error("Ingen WebGL2"); }
+
+const VS = `#version 300 es
+in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
+
+const FS = `#version 300 es
+precision highp float;
+uniform vec2 uRes;
+uniform float uT[8], uPh[8];
+uniform int uN;
+uniform float uSoft, uChaos, uDens;
+out vec4 o;
+const float TAU = 6.2831853;
+
+float nOf(float t){ return clamp((t + 10.) / 45., 0., 1.); }
+
+void main(){
+  vec2 uv = gl_FragCoord.xy / uRes;
+  float aspect = uRes.x / uRes.y;
+
+  // Hvilken by hører pixlen til, og hvor tæt er den på naboen?
+  float u = uv.x * float(uN);
+  int i = int(min(floor(u), float(uN - 1)));
+  float f = u - float(i);
+  int j = clamp(f < .5 ? i - 1 : i + 1, 0, uN - 1);
+  float d = min(f, 1. - f);
+  float m = .5 * (1. - smoothstep(0., max(uSoft, 1e-4), d));
+  float t  = mix(uT[i],  uT[j],  m);
+  float ph = mix(uPh[i], uPh[j], m);
+
+  float n = nOf(t);
+  float chaos = (.25 + 2.6 * n * n) * uChaos;
+
+  // Bølger: skub positionen rundt med sinus, og læs så en sinus-sum
+  vec2 p = vec2(uv.x * aspect, uv.y) * uDens * (1. + .8 * n);
+  for (int k = 0; k < 4; k++) {
+    float fk = float(k) + 1.;
+    p += chaos * .18 / fk * vec2(sin(p.y * 1.7 * fk + ph + fk), cos(p.x * 1.3 * fk - ph * .8 + fk));
+  }
+  float w = sin(p.x * 2.2 + p.y * 1.4 + ph * .6) * .5 + sin(p.y * 3.1 - p.x * .7 - ph * .4) * .5;
+  float v = .5 + .5 * w;
+  v += .07 * sin(p.y * 38. + ph * 6.) * smoothstep(24., 36., t);   // hedebølge-flimmer
+
+  // Farver ud fra temperatur
+  float groen = exp(-pow((n - .45) / .12, 2.));
+  vec3 lo  = mix(vec3(.02, .08, .28), vec3(.38, .02, .12), n);
+  vec3 mid = mix(vec3(.2, .62, 1.), vec3(1., .36, .05), n);
+  mid = mix(mid, vec3(.25, .9, .55), groen * .6);
+  vec3 hi  = mix(vec3(.92, .98, 1.), vec3(1., .86, .3), n);
+  vec3 col = v < .5 ? mix(lo, mid, v * 2.) : mix(mid, hi, (v - .5) * 2.);
+
+  // Frostglimt
+  float kold = 1. - smoothstep(-2., 5., t);
+  vec2 g = floor(gl_FragCoord.xy / 3.);
+  float h = fract(sin(dot(g + floor(ph * 3.), vec2(12.9898, 78.233))) * 43758.5453);
+  col += step(.996, h) * kold * .8;
+
+  col *= 1. - .55 * smoothstep(.3, 0., uv.y);   // mørkere nederst, så tekst kan læses
+  o = vec4(col, 1.);
+}`;
+
+function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+const prog = gl.createProgram();
+gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog);
+if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+const aloc = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(aloc); gl.vertexAttribPointer(aloc, 2, gl.FLOAT, false, 0, 0);
+const U = {};
+["uRes", "uT[0]", "uPh[0]", "uN", "uSoft", "uChaos", "uDens"].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+
+// ---------- Tilstand ----------
+const S = { fart: 1, kaos: 1, tæthed: 1.6, blød: 0.18, offset: 0, pause: false };
+const temp = BYER.map(b => b.dmi);          // temperaturer, som du kan ændre
+const fase = new Float32Array(8);
+const Tarr = new Float32Array(8), Parr = new Float32Array(8);
+const klaret = new Set();
+
+const fmt1 = v => v.toLocaleString("da-DK", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+function slider(id, nøgle, fmt) {
+  const el = document.getElementById(id), out = el.parentNode.querySelector("output");
+  const opd = () => { S[nøgle] = parseFloat(el.value); out.textContent = fmt(S[nøgle]); tjek(); };
+  el.addEventListener("input", opd); opd(); return el;
+}
+slider("fart", "fart", v => v.toFixed(2) + "×");
+slider("kaos", "kaos", v => v.toFixed(2) + "×");
+slider("tæthed", "tæthed", v => v.toFixed(2));
+slider("blød", "blød", v => v.toFixed(2));
+slider("offset", "offset", v => (v > 0 ? "+" : "") + fmt1(v) + "°");
+
+// Én skyder pr. by
+const byglidere = document.getElementById("byglidere"), byEls = [];
+BYER.forEach((b, i) => {
+  const r = document.createElement("div"); r.className = "række";
+  r.innerHTML = `<label>${b.navn}</label><input type="range" min="-15" max="40" step="0.1"><output></output>`;
+  const inp = r.querySelector("input"), out = r.querySelector("output");
+  inp.value = temp[i];
+  inp.addEventListener("input", () => { temp[i] = parseFloat(inp.value); tjek(); });
+  byglidere.appendChild(r); byEls.push({ inp, out });
+});
+function synkSlidere() { byEls.forEach((e, i) => e.inp.value = temp[i]); }
+document.getElementById("nulstil").addEventListener("click", () => { BYER.forEach((b, i) => temp[i] = b.dmi); document.getElementById("offset").value = 0; S.offset = 0; document.getElementById("offset").dispatchEvent(new Event("input")); synkSlidere(); });
+document.getElementById("tilfældig").addEventListener("click", () => { temp.forEach((_, i) => temp[i] = Math.round((Math.random() * 50 - 12) * 10) / 10); synkSlidere(); tjek(); });
+document.getElementById("pause").addEventListener("click", e => { S.pause = !S.pause; e.target.textContent = S.pause ? "▶ Fortsæt" : "⏸ Pause"; });
+
+// Etiketter
+const labels = document.getElementById("labels");
+const els = BYER.map(b => {
+  const d = document.createElement("div"); d.className = "by";
+  d.innerHTML = `<div class="krone"></div><div class="navn">${b.navn}</div><div class="grader"></div><div class="humør"></div><div class="drama"><i></i></div>`;
+  labels.appendChild(d); return { krone: d.querySelector(".krone"), grader: d.querySelector(".grader"), humør: d.querySelector(".humør"), bar: d.querySelector("i") };
+});
+function humør(t) {
+  if (t < -5) return "Iskold. Bølgerne fryser fast.";
+  if (t < 2) return "Frostvejr: langsomme, kolde bølger.";
+  if (t < 10) return "Køligt og roligt.";
+  if (t < 18) return "Lige tilpas. Mmm.";
+  if (t < 25) return "Lunt. Bølgerne vågner.";
+  if (t < 30) return "Varmt og urolige bølger.";
+  return "HYSTERISK. Alt koger!";
+}
+function eff(i) { return temp[i] + S.offset; }
+
+function tjek() {
+  const e = BYER.map((_, i) => eff(i));
+  if (e.every(t => t < 0)) klaret.add("frys");
+  if (e.some(t => t > 30)) klaret.add("hysterisk");
+  if (e[0] > e[4]) klaret.add("aalborg");
+  if (S.blød === 0) klaret.add("skarp");
+  if (S.offset >= 20) klaret.add("klima");
+  if (S.kaos >= 3 && e.some(t => t > 22)) klaret.add("kaos");
+  document.querySelectorAll("#udf li").forEach(li => li.classList.toggle("klaret", klaret.has(li.dataset.u)));
+}
+
+// ---------- Løkke ----------
+function resize() {
+  const dpr = Math.min(devicePixelRatio || 1, 2), r = canvas.getBoundingClientRect();
+  const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  gl.viewport(0, 0, w, h);
+}
+let sidst = performance.now();
+function frame(nu) {
+  const dt = Math.min((nu - sidst) / 1000, 0.1); sidst = nu;
+  resize();
+  let kronIdx = 0, maxDrama = -1;
+  for (let i = 0; i < N; i++) {
+    const t = eff(i), n = Math.min(Math.max((t + 10) / 45, 0), 1);
+    if (!S.pause) fase[i] += dt * S.fart * (0.15 + 2.6 * Math.pow(n, 1.4));
+    Tarr[i] = t; Parr[i] = fase[i];
+    const drama = Math.min(Math.abs(t - 8) / 25, 1);
+    if (drama > maxDrama) { maxDrama = drama; kronIdx = i; }
+    els[i].grader.textContent = fmt1(t) + "°";
+    els[i].humør.textContent = humør(t);
+    els[i].bar.style.width = (drama * 100) + "%";
+    byEls[i].out.textContent = fmt1(temp[i]) + "°";
+  }
+  els.forEach((e, i) => e.krone.textContent = i === kronIdx ? "👑" : "");
+  gl.uniform2f(U.uRes, canvas.width, canvas.height);
+  gl.uniform1fv(U["uT[0]"], Tarr); gl.uniform1fv(U["uPh[0]"], Parr);
+  gl.uniform1i(U.uN, N); gl.uniform1f(U.uSoft, S.blød);
+  gl.uniform1f(U.uChaos, S.kaos); gl.uniform1f(U.uDens, S.tæthed);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  requestAnimationFrame(frame);
+}
+tjek();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

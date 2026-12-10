@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Himmel-over-København – radar</title>
+<style>
+  :root {
+    --bg: #05080a;
+    --panel: #0b1114;
+    --kant: #1c2a2f;
+    --tekst: #d6e4e0;
+    --dæmpet: #7f968f;
+    --accent: #5dff8a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--tekst);
+    font: 15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  body { display: grid; grid-template-columns: 1fr 360px; height: 100vh; }
+  #scene { position: relative; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  #overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .navn { position: absolute; left: 0; top: 0; font: 12px/1 ui-monospace, Consolas, monospace;
+    color: #dff; text-shadow: 0 0 4px #000, 0 0 2px #000; white-space: nowrap; will-change: transform; }
+  .navn.valgt { color: #fff; font-weight: bold; }
+  .ring { position: absolute; font: 11px ui-monospace, Consolas, monospace; color: var(--dæmpet); transform: translate(6px, -14px); }
+  #iss { position: absolute; left: 0; top: 0; font-size: 22px; filter: drop-shadow(0 0 6px #fff); will-change: transform; }
+  #iss small { position: absolute; left: 26px; top: 3px; font: 11px ui-monospace, Consolas, monospace; white-space: nowrap; color: #fff; }
+  #hjørne { position: absolute; left: 16px; top: 12px; font: 13px ui-monospace, Consolas, monospace; color: var(--dæmpet); pointer-events: none; }
+  #hjørne b { color: var(--accent); font-size: 16px; }
+  aside { background: var(--panel); border-left: 1px solid var(--kant); overflow-y: auto; padding: 16px 18px 40px; }
+  h1 { font-size: 20px; margin: 0 0 2px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--dæmpet); margin: 22px 0 8px; }
+  p { margin: 6px 0; }
+  .lille { color: var(--dæmpet); font-size: 13px; }
+  .række { display: grid; grid-template-columns: 112px 1fr 56px; gap: 8px; align-items: center; margin: 6px 0; }
+  .række output { text-align: right; color: var(--accent); font-variant-numeric: tabular-nums; font-size: 13px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  button { background: #12201f; color: var(--tekst); border: 1px solid var(--kant); border-radius: 8px; padding: 7px 11px;
+    font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.til { background: #17402a; border-color: var(--accent); }
+  .knapper { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .kort { background: #0f191c; border: 1px solid var(--kant); border-radius: 10px; padding: 12px 14px; min-height: 120px; }
+  .kort .kald { font: bold 18px ui-monospace, Consolas, monospace; color: var(--accent); }
+  .kort dl { margin: 8px 0 0; display: grid; grid-template-columns: 82px 1fr; gap: 2px 8px; font-size: 13px; }
+  .kort dt { color: var(--dæmpet); } .kort dd { margin: 0; }
+  .persona { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--kant); font-style: italic; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--kant); margin-left: 6px; vertical-align: middle; }
+  .tag.ægte { color: var(--accent); border-color: var(--accent); }
+  .tag.fiktiv { color: #ff8fd0; border-color: #ff8fd0; }
+  .legende { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dæmpet); }
+  .bar { flex: 1; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #59a0ff, #8cff59, #ff59c0); }
+  ul.udf { list-style: none; padding: 0; margin: 0; }
+  ul.udf li { padding: 6px 0 6px 28px; position: relative; border-bottom: 1px solid #121c1f; font-size: 14px; }
+  ul.udf li::before { content: "○"; position: absolute; left: 4px; color: var(--dæmpet); }
+  ul.udf li.klaret { color: var(--accent); }
+  ul.udf li.klaret::before { content: "✔"; color: var(--accent); }
+  details { background: #0f191c; border: 1px solid var(--kant); border-radius: 10px; padding: 8px 12px; margin: 6px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { font-size: 14px; }
+  code { background: #162226; padding: 0 5px; border-radius: 4px; font-size: 13px; }
+  .fejl { padding: 30px; color: #ff9b9b; }
+  @media (max-width: 800px) {
+    body { grid-template-columns: 1fr; grid-template-rows: 62vh auto; height: auto; }
+    aside { border-left: 0; border-top: 1px solid var(--kant); }
+  }
+</style>
+</head>
+<body>
+
+<div id="scene">
+  <canvas id="c"></canvas>
+  <div id="overlay"></div>
+  <div id="hjørne">
+    <b>KØBENHAVN</b><br>
+    <span id="tæller">–</span>
+  </div>
+</div>
+
+<aside>
+  <h1>✈ Himmel-over-København</h1>
+  <p class="lille">En radar tegnet af én fragment-shader. Flyene er ægte: en øjebliksoptagelse over København hentet fra live-flydata <b>10. dec. 2026 kl. 09:07 UTC</b>. Siden kan ikke hente nye fly selv, så de flyver videre ud fra deres fart og retning.</p>
+
+  <h2>Det valgte fly</h2>
+  <div class="kort" id="kort"><p class="lille">Klik på en prik på radaren for at møde flyet.</p></div>
+
+  <h2>Justér radaren</h2>
+  <div class="række"><label for="range">Rækkevidde</label><input id="range" type="range" min="10" max="80" step="1" value="75"><output></output></div>
+  <div class="række"><label for="sweep">Stråle-fart</label><input id="sweep" type="range" min="0.2" max="5" step="0.1" value="1.4"><output></output></div>
+  <div class="række"><label for="glow">Efterglød</label><input id="glow" type="range" min="0.3" max="8" step="0.1" value="2.2"><output></output></div>
+  <div class="række"><label for="size">Prik-størrelse</label><input id="size" type="range" min="2" max="14" step="0.5" value="5"><output></output></div>
+  <div class="række"><label for="tail">Hale-længde</label><input id="tail" type="range" min="0" max="1.5" step="0.05" value="0.35"><output></output></div>
+  <div class="række"><label for="tid">Tidsfart</label><input id="tid" type="range" min="1" max="120" step="1" value="30"><output></output></div>
+
+  <div class="knapper">
+    <button data-farve="0.36,1.0,0.54" class="til">Grøn</button>
+    <button data-farve="1.0,0.7,0.2">Rav</button>
+    <button data-farve="1.0,0.4,0.8">Lyserød</button>
+    <button data-farve="0.4,0.8,1.0">Is</button>
+  </div>
+
+  <h2>Slå lag til og fra</h2>
+  <p class="lille">Radaren er flere lag oven på hinanden i shaderen. Slå dem fra ét ad gangen og se, hvad hvert lag laver.</p>
+  <div class="knapper">
+    <button data-lag="0" class="til">Ringe</button>
+    <button data-lag="1" class="til">Stråle</button>
+    <button data-lag="2" class="til">Fly</button>
+    <button data-lag="3" class="til">Haler</button>
+    <button id="navne" class="til">Navne</button>
+  </div>
+
+  <h2>Leg</h2>
+  <div class="knapper">
+    <button id="fiktive">+ 5 fiktive fly</button>
+    <button id="nulstil">Nulstil fly</button>
+    <button id="lyd">🔈 Lyd: fra</button>
+    <button id="pause">⏸ Pause</button>
+  </div>
+  <p class="lille" id="issTekst"></p>
+
+  <h2>Farver = højde</h2>
+  <div class="legende"><span>jorden</span><div class="bar"></div><span>10 km oppe</span></div>
+
+  <h2>Udfordringer</h2>
+  <ul class="udf" id="udf">
+    <li data-u="klik">Klik på et fly</li>
+    <li data-u="højest">Find det højeste fly (det lyserøde) og klik på det</li>
+    <li data-u="zoom">Zoom ind, så rækkevidden er under 20 km</li>
+    <li data-u="fiktive">Få 10 fiktive fly på radaren</li>
+    <li data-u="lyd">Tænd for lyd og hør strålen ramme et fly</li>
+    <li data-u="hale">Skru haler op og find det hurtigste fly</li>
+  </ul>
+
+  <h2>Sådan virker den</h2>
+  <details>
+    <summary>1. Hver pixel spørger: hvor er jeg?</summary>
+    <p>Shaderen kører én gang for hver pixel. Først regner den pixlens afstand og retning fra radarens midte ud. Afstanden bruges til ringene. Retningen (en vinkel, som et kompas) bruges til stråle og krydslinjer.</p>
+  </details>
+  <details>
+    <summary>2. Strålen og efterglødet</summary>
+    <p>Strålen er bare en vinkel, der vokser med tiden. For hver pixel måler shaderen, hvor langt <i>bagud</i> strålen er passeret den. Jo kortere afstand, jo lysere. Det er <code>exp(-afstand × efterglød)</code>, og derfor falmer det blødt.</p>
+  </details>
+  <details>
+    <summary>3. Flyene sendes til GPU'en</summary>
+    <p>JavaScript regner ud, hvor hvert fly er (km fra København) og sender listen til shaderen som en <i>uniform-array</i>. Shaderen tegner en prik for hvert fly og får den til at lyse op, når strålen netop har passeret flyets retning.</p>
+  </details>
+  <details>
+    <summary>4. Hvorfor flyver de af sig selv?</summary>
+    <p>Hvert fly har en fart (knob) og en retning (grader). JavaScript flytter flyet lidt hver frame. Tidsfart-skyderen gør det hurtigere end virkeligheden, ellers ville man ikke se noget bevæge sig.</p>
+  </details>
+</aside>
+
+<script>
+"use strict";
+
+// ---------- Data: ægte øjebliksbillede over København (10. dec. 2026, 09:07 UTC) ----------
+const LAT0 = 55.6761, LON0 = 12.5683;
+const KX = 111.32 * Math.cos(LAT0 * Math.PI / 180), KY = 111.2;
+const RMAX = 80; // km, flyene bliver inden for denne radius
+
+const SNAPSHOT = [
+  { cs: "EXS10H", reg: "G-JZHY", type: "Boeing 737-800", alt: 0, spd: 11, hdg: null, lat: 55.625734, lon: 12.647731 },
+  { cs: "NSZ3221", reg: "SE-RPJ", type: "Boeing 737-800", alt: 500, spd: 140, hdg: 222, lat: 55.628109, lon: 12.6717 },
+  { cs: "TXLU02", reg: "TWR", type: "Tårn-køretøj", alt: 0, spd: 0, hdg: null, lat: 55.613258, lon: 12.65698 },
+  { cs: "TXLU03", reg: "TWR", type: "Tårn-køretøj", alt: 0, spd: 0, hdg: null, lat: 55.613258, lon: 12.65698 },
+  { cs: "(ukendt)", reg: "TWR", type: "Tårn-køretøj", alt: 0, spd: 0, hdg: null, lat: 55.611832, lon: 12.65754 },
+  { cs: "AFR43PK", reg: "F-HEPF", type: "Airbus A320", alt: 975, spd: 145, hdg: 221, lat: 55.59787, lon: 12.612471 },
+  { cs: "(ukendt)", reg: "TWR", type: "Tårn-køretøj", alt: 0, spd: 0, hdg: null, lat: 55.681178, lon: 12.354276 },
+  { cs: "SAS452", reg: "EI-SIM", type: "Airbus A320neo", alt: 18875, spd: 309, hdg: 351, lat: 55.765205, lon: 12.381506 },
+];
+const ISS = { lat: 36.182, lon: 76.840, alt: 415, kmh: 27610 };
+
+const AIRLINES = {
+  SAS: "SAS: rolig, skandinavisk og har altid en kanelsnegl i tasken.",
+  AFR: "Air France: trækker på skuldrene af alt og kalder det kunst.",
+  NSZ: "Norwegian: billig, glad og har pakket let.",
+  EXS: "Jet2: er på vej mod sol og har solcreme på allerede.",
+  TXL: "Er slet ikke et fly. Det er et køretøj ved tårnet, der bare gerne vil være med.",
+};
+const FIKTIVE_NAVNE = ["KAGE", "BAMSE", "MUSLI", "PYLRE", "SOFA", "BOLLE", "NISSE", "FLØDE", "KARRY", "PUDER"];
+const FIKTIVE_TYPER = ["Flyvende sofa", "Svævende pandekage", "Boeing 737-Måske", "Luftens fedeste rugbrød", "Citronmåne med vinger", "Mistænkelig drone"];
+const FIKTIVE_HUMØR = [
+  "Har glemt, hvor det skulle hen, men flyver selvsikkert.",
+  "Tror, det er en fugl.",
+  "Er kun med for snackene.",
+  "Har sat autopiloten til 'vibe'.",
+  "Lover at være tilbage før aftensmad.",
+  "Er lidt bange for højder, men gør det alligevel.",
+];
+
+function lavFly(d, ægte) {
+  const x = (d.lon - LON0) * KX, y = (d.lat - LAT0) * KY;
+  return { cs: d.cs, reg: d.reg, type: d.type, alt: d.alt, spd: d.spd, hdg: d.hdg, x, y, ægte, humør: d.humør || null, ramtSidst: -1 };
+}
+let fly = [];
+function nulstilFly() {
+  fly = SNAPSHOT.map(d => lavFly(d, true));
+  valgt = -1;
+  visKort();
+}
+function fiktivt() {
+  const n = FIKTIVE_NAVNE[Math.floor(Math.random() * FIKTIVE_NAVNE.length)] + Math.floor(Math.random() * 90 + 10);
+  const r = Math.sqrt(Math.random()) * 70, a = Math.random() * Math.PI * 2;
+  const air = Math.random() < 0.7;
+  return {
+    cs: n, reg: "FJOLLET", type: FIKTIVE_TYPER[Math.floor(Math.random() * FIKTIVE_TYPER.length)],
+    alt: air ? Math.round(Math.random() * 36000 + 1000) : 0, spd: air ? Math.round(Math.random() * 450 + 80) : 0,
+    hdg: air ? Math.round(Math.random() * 360) : null,
+    lat: LAT0 + Math.cos(a) * r / KY, lon: LON0 + Math.sin(a) * r / KX,
+    humør: FIKTIVE_HUMØR[Math.floor(Math.random() * FIKTIVE_HUMØR.length)],
+  };
+}
+
+function persona(p) {
+  const dele = [];
+  if (p.humør) dele.push(p.humør);
+  const pre = p.cs.slice(0, 3);
+  if (AIRLINES[pre]) dele.push(AIRLINES[pre]);
+  if (!p.humør && p.reg !== "TWR") {
+    if (p.alt === 0 && p.spd <= 15) dele.push("Står (næsten) stille og tænker over livet.");
+    else if (p.alt < 3000) dele.push("Er i gang med at lette eller lande og er MEGET nervøs.");
+    else if (p.alt > 25000) dele.push("Flyver højt og kigger ned på alle de andre.");
+    else dele.push("Er på vej et sted hen og vil ikke tale om det.");
+  }
+  return dele.join(" ");
+}
+
+// ---------- WebGL ----------
+const canvas = document.getElementById("c");
+const gl = canvas.getContext("webgl2", { antialias: false });
+if (!gl) {
+  document.getElementById("scene").innerHTML = '<div class="fejl">Din browser kan ikke WebGL2. Prøv Chrome eller Edge.</div>';
+  throw new Error("Ingen WebGL2");
+}
+
+const VS = `#version 300 es
+in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
+
+const FS = `#version 300 es
+precision highp float;
+uniform vec2 uRes;
+uniform float uSweep, uRange, uGlow, uSize, uTail, uSel, uTime;
+uniform vec3 uCol;
+uniform int uCount;
+uniform vec4 uB[64];   // x,y (km), højde 0..1, retning (rad) eller -10
+uniform float uV[64];  // fart 0..1
+uniform vec4 uShow;    // ringe, stråle, fly, haler
+out vec4 o;
+const float TAU = 6.2831853;
+
+vec3 altCol(float a){
+  a = sqrt(clamp(a, 0., 1.));
+  vec3 lo = vec3(.35, .6, 1.), mid = vec3(.55, 1., .35), hi = vec3(1., .35, .75);
+  return a < .5 ? mix(lo, mid, a * 2.) : mix(mid, hi, (a - .5) * 2.);
+}
+float segd(vec2 p, vec2 a, vec2 b){
+  vec2 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-8), 0., 1.);
+  return length(pa - ba * h);
+}
+void main(){
+  float R = min(uRes.x, uRes.y) * .46;
+  vec2 q = (gl_FragCoord.xy - uRes * .5) / R;   // radarens kant er r = 1
+  float r = length(q);
+  float inside = 1. - smoothstep(1. - 1.5 / R, 1., r);
+
+  vec3 col = uCol * .045 * inside * (1. - r * .5);
+  float ang = atan(q.x, q.y); if (ang < 0.) ang += TAU;   // 0 = nord, med uret
+
+  if (uShow.x > .5) {
+    float rr = r * 4.;
+    float rl = 1. - smoothstep(0., 1.5 * fwidth(rr), abs(rr - floor(rr + .5)));
+    float aa = ang / TAU * 12.;
+    float al = 1. - smoothstep(0., 1.5 * fwidth(aa), abs(aa - floor(aa + .5)));
+    col += uCol * (rl * .28 + al * .12) * inside;
+    col += uCol * (1. - smoothstep(0., 2. / R, abs(r - 1.))) * .6;
+  }
+
+  float d = mod(uSweep - ang, TAU);   // hvor langt bagud strålen er passeret her
+  if (uShow.y > .5) {
+    col += uCol * exp(-d * uGlow) * .5 * inside;
+    col += uCol * smoothstep(.03, 0., d) * .8 * inside;
+  }
+
+  float sz = uSize / R;
+  vec3 add = vec3(0.);
+  for (int i = 0; i < 64; i++) {
+    if (i >= uCount) break;
+    vec4 b = uB[i];
+    vec2 bp = b.xy / uRange;
+    if (dot(bp, bp) > 1.1) continue;
+    float bang = atan(bp.x, bp.y); if (bang < 0.) bang += TAU;
+    float bd = mod(uSweep - bang, TAU);
+    float fade = .18 + .82 * exp(-bd * uGlow * .5);
+    float dist = length(q - bp);
+    float v = smoothstep(sz, sz * .4, dist) + exp(-dist / (sz * 2.5)) * .35;
+    if (uShow.w > .5 && b.w > -5.) {
+      vec2 dir = vec2(sin(b.w), cos(b.w));
+      float L = uV[i] * uTail;
+      float td = segd(q, bp, bp - dir * L);
+      float t = clamp(dot(q - bp, -dir) / max(L, 1e-4), 0., 1.);
+      v += smoothstep(sz * .5, 0., td) * (1. - t) * .6;
+    }
+    if (uShow.z > .5) add += altCol(b.z) * v * fade;
+    if (float(i) == uSel) {
+      float rg = sz * 4. + sz * .6 * sin(uTime * 6.);
+      add += vec3(1.) * (1. - smoothstep(0., 1.5 / R, abs(dist - rg))) * .9;
+    }
+  }
+  col += add * inside;
+  o = vec4(col, 1.);
+}`;
+
+function shader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS));
+gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog);
+if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+
+const buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+const loc = gl.getAttribLocation(prog, "p");
+gl.enableVertexAttribArray(loc);
+gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+const U = {};
+["uRes", "uSweep", "uRange", "uGlow", "uSize", "uTail", "uSel", "uTime", "uCol", "uCount", "uB[0]", "uV[0]", "uShow"]
+  .forEach(n => U[n] = gl.getUniformLocation(prog, n));
+
+// ---------- Tilstand og UI ----------
+const S = { range: 75, sweepFart: 1.4, glow: 2.2, size: 5, tail: 0.35, tid: 30, farve: [0.36, 1, 0.54],
+  lag: [1, 1, 1, 1], navne: true, lyd: false, pause: false };
+let valgt = -1, sweep = 0, tid = 0;
+const klaret = new Set();
+
+function sliderBind(id, nøgle, fmt) {
+  const el = document.getElementById(id), out = el.parentNode.querySelector("output");
+  const opdat = () => { S[nøgle] = parseFloat(el.value); out.textContent = fmt(S[nøgle]); tjekUdfordringer(); };
+  el.addEventListener("input", opdat); opdat();
+}
+sliderBind("range", "range", v => v + " km");
+sliderBind("sweep", "sweepFart", v => v.toFixed(1) + " rad/s");
+sliderBind("glow", "glow", v => v.toFixed(1));
+sliderBind("size", "size", v => v + " px");
+sliderBind("tail", "tail", v => v.toFixed(2));
+sliderBind("tid", "tid", v => v + "×");
+
+document.querySelectorAll("[data-farve]").forEach(b => b.addEventListener("click", () => {
+  S.farve = b.dataset.farve.split(",").map(Number);
+  document.querySelectorAll("[data-farve]").forEach(x => x.classList.toggle("til", x === b));
+}));
+document.querySelectorAll("[data-lag]").forEach(b => b.addEventListener("click", () => {
+  const i = +b.dataset.lag; S.lag[i] = S.lag[i] ? 0 : 1; b.classList.toggle("til", !!S.lag[i]);
+}));
+document.getElementById("navne").addEventListener("click", e => { S.navne = !S.navne; e.target.classList.toggle("til", S.navne); });
+document.getElementById("fiktive").addEventListener("click", () => {
+  for (let i = 0; i < 5 && fly.length < 64; i++) fly.push(lavFly(fiktivt(), false));
+  tjekUdfordringer();
+});
+document.getElementById("nulstil").addEventListener("click", nulstilFly);
+document.getElementById("pause").addEventListener("click", e => {
+  S.pause = !S.pause; e.target.textContent = S.pause ? "▶ Fortsæt" : "⏸ Pause";
+});
+
+// Lyd
+let ac = null;
+document.getElementById("lyd").addEventListener("click", e => {
+  S.lyd = !S.lyd;
+  if (S.lyd && !ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+  e.target.textContent = S.lyd ? "🔊 Lyd: til" : "🔈 Lyd: fra";
+  e.target.classList.toggle("til", S.lyd);
+});
+function bip(p) {
+  if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = "sine";
+  o.frequency.value = 330 + Math.min(p.alt / 40000, 1) * 900;   // højere fly = højere tone
+  g.gain.setValueAtTime(0.0001, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.06, ac.currentTime + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.22);
+  o.connect(g).connect(ac.destination);
+  o.start(); o.stop(ac.currentTime + 0.25);
+}
+
+// Overlay-labels
+const overlay = document.getElementById("overlay");
+const ringLabels = [1, 2, 3, 4].map(() => { const d = document.createElement("div"); d.className = "ring"; overlay.appendChild(d); return d; });
+const issEl = document.createElement("div"); issEl.id = "iss"; issEl.innerHTML = '🚀<small>ISS</small>'; overlay.appendChild(issEl);
+let navneEls = [];
+function sørgForLabels() {
+  while (navneEls.length < fly.length) { const d = document.createElement("div"); d.className = "navn"; overlay.appendChild(d); navneEls.push(d); }
+  while (navneEls.length > fly.length) overlay.removeChild(navneEls.pop());
+}
+
+// ISS: retning og afstand fra København (storcirkel)
+function issInfo() {
+  const rad = Math.PI / 180, f1 = LAT0 * rad, f2 = ISS.lat * rad, dl = (ISS.lon - LON0) * rad;
+  const a = Math.sin((f2 - f1) / 2) ** 2 + Math.cos(f1) * Math.cos(f2) * Math.sin(dl / 2) ** 2;
+  const km = 2 * 6371 * Math.asin(Math.sqrt(a));
+  const brg = Math.atan2(Math.sin(dl) * Math.cos(f2), Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl));
+  return { km, brg: (brg + 2 * Math.PI) % (2 * Math.PI) };
+}
+const iss = issInfo();
+const retninger = ["nord", "nordøst", "øst", "sydøst", "syd", "sydvest", "vest", "nordvest"];
+document.getElementById("issTekst").innerHTML =
+  `🚀 <b>Rumstationen ISS</b> var på samme tidspunkt ca. <b>${Math.round(iss.km).toLocaleString("da-DK")} km</b> væk i retning ${retninger[Math.round(iss.brg / (Math.PI / 4)) % 8]}, ` +
+  `i ${ISS.alt} km højde og med ${ISS.kmh.toLocaleString("da-DK")} km/t. Den står derfor ved radarens kant og peger den vej, den ligger.`;
+
+// Kort over valgt fly
+const kort = document.getElementById("kort");
+function visKort() {
+  if (valgt < 0 || !fly[valgt]) { kort.innerHTML = '<p class="lille">Klik på en prik på radaren for at møde flyet.</p>'; return; }
+  const p = fly[valgt], dist = Math.hypot(p.x, p.y);
+  const altTxt = p.alt === 0 ? "på jorden" : Math.round(p.alt * 0.3048).toLocaleString("da-DK") + " m (" + p.alt.toLocaleString("da-DK") + " ft)";
+  kort.innerHTML = `<div class="kald">${p.cs}<span class="tag ${p.ægte ? "ægte" : "fiktiv"}">${p.ægte ? "ægte" : "fiktivt"}</span></div>
+    <dl><dt>Type</dt><dd>${p.type}</dd><dt>Registrering</dt><dd>${p.reg}</dd><dt>Højde</dt><dd>${altTxt}</dd>
+    <dt>Fart</dt><dd>${p.spd} knob (${Math.round(p.spd * 1.852)} km/t)</dd>
+    <dt>Retning</dt><dd>${p.hdg == null ? "–" : p.hdg + "°"}</dd><dt>Afstand</dt><dd>${dist.toFixed(1)} km fra centrum</dd></dl>
+    <div class="persona">${persona(p)}</div>`;
+}
+
+function tjekUdfordringer() {
+  const sæt = k => klaret.add(k);
+  if (valgt >= 0) {
+    sæt("klik");
+    const maxAlt = Math.max(...fly.map(f => f.alt));
+    if (fly[valgt].alt === maxAlt && maxAlt > 0) sæt("højest");
+    const maxSpd = Math.max(...fly.map(f => f.spd));
+    if (fly[valgt].spd === maxSpd && S.tail >= 0.8) sæt("hale");
+  }
+  if (S.range < 20) sæt("zoom");
+  if (fly.filter(f => !f.ægte).length >= 10) sæt("fiktive");
+  document.querySelectorAll("#udf li").forEach(li => li.classList.toggle("klaret", klaret.has(li.dataset.u)));
+}
+
+// Klik på fly
+canvas.addEventListener("pointerdown", e => {
+  const r = canvas.getBoundingClientRect(), W = r.width, H = r.height;
+  const R = Math.min(W, H) * .46, mx = e.clientX - r.left - W / 2, my = -(e.clientY - r.top - H / 2);
+  let best = -1, bd = 22;
+  fly.forEach((p, i) => {
+    const px = p.x / S.range * R, py = p.y / S.range * R;
+    const d = Math.hypot(px - mx, py - my);
+    if (d < bd) { bd = d; best = i; }
+  });
+  valgt = best; visKort(); tjekUdfordringer();
+});
+
+// ---------- Løkke ----------
+const Bdata = new Float32Array(64 * 4), Vdata = new Float32Array(64);
+let sidst = performance.now();
+const tæller = document.getElementById("tæller");
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), r = canvas.getBoundingClientRect();
+  const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  gl.viewport(0, 0, w, h);
+}
+
+function frame(nu) {
+  const dt = Math.min((nu - sidst) / 1000, 0.1); sidst = nu;
+  resize();
+  if (!S.pause) {
+    tid += dt;
+    const forrige = sweep;
+    sweep = (sweep + dt * S.sweepFart) % (Math.PI * 2);
+    const ds = (sweep - forrige + Math.PI * 2) % (Math.PI * 2);
+    for (const p of fly) {
+      if (p.hdg != null && p.spd > 0) {
+        const v = p.spd * 0.000514 * S.tid * dt, h = p.hdg * Math.PI / 180;
+        p.x += Math.sin(h) * v; p.y += Math.cos(h) * v;
+        if (Math.hypot(p.x, p.y) > RMAX) { p.x *= -0.95; p.y *= -0.95; }   // forlader kortet, kommer ind modsat
+      }
+      const bearing = (Math.atan2(p.x, p.y) + Math.PI * 2) % (Math.PI * 2);
+      const d = (sweep - bearing + Math.PI * 2) % (Math.PI * 2);
+      if (d <= ds && Math.hypot(p.x, p.y) <= S.range && S.lyd && p.alt >= 0) {
+        bip(p); klaret.add("lyd");
+      }
+    }
+  }
+
+  const n = Math.min(fly.length, 64);
+  for (let i = 0; i < n; i++) {
+    const p = fly[i];
+    Bdata[i * 4] = p.x; Bdata[i * 4 + 1] = p.y;
+    Bdata[i * 4 + 2] = Math.min(p.alt / 38000, 1);
+    Bdata[i * 4 + 3] = p.hdg == null ? -10 : p.hdg * Math.PI / 180;
+    Vdata[i] = Math.min(p.spd / 500, 1) * 0.25;
+  }
+  gl.uniform2f(U.uRes, canvas.width, canvas.height);
+  gl.uniform1f(U.uSweep, sweep); gl.uniform1f(U.uRange, S.range);
+  gl.uniform1f(U.uGlow, S.glow);
+  const dpr = canvas.width / Math.max(1, canvas.getBoundingClientRect().width);
+  gl.uniform1f(U.uSize, S.size * dpr);
+  gl.uniform1f(U.uTail, S.tail * 4);
+  gl.uniform1f(U.uSel, valgt); gl.uniform1f(U.uTime, tid);
+  gl.uniform3fv(U.uCol, S.farve);
+  gl.uniform1i(U.uCount, n);
+  gl.uniform4fv(U["uB[0]"], Bdata); gl.uniform1fv(U["uV[0]"], Vdata);
+  gl.uniform4f(U.uShow, S.lag[0], S.lag[1], S.lag[2], S.lag[3]);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  // Labels
+  const r = canvas.getBoundingClientRect(), W = r.width, H = r.height, R = Math.min(W, H) * .46, cx = W / 2, cy = H / 2;
+  sørgForLabels();
+  let synlige = 0;
+  fly.forEach((p, i) => {
+    const el = navneEls[i], px = cx + p.x / S.range * R, py = cy - p.y / S.range * R;
+    const ind = Math.hypot(p.x, p.y) <= S.range;
+    if (ind) synlige++;
+    el.style.display = ind && (S.navne || i === valgt) ? "" : "none";
+    el.classList.toggle("valgt", i === valgt);
+    el.textContent = p.cs;
+    el.style.transform = `translate(${px + 9}px, ${py - 6}px)`;
+  });
+  ringLabels.forEach((el, k) => { el.textContent = Math.round(S.range / 4 * (k + 1)) + " km"; el.style.transform = `translate(${cx}px, ${cy - R / 4 * (k + 1)}px)`; });
+  const ix = cx + Math.sin(iss.brg) * R * 1.03, iy = cy - Math.cos(iss.brg) * R * 1.03;
+  issEl.style.transform = `translate(${ix - 11}px, ${iy - 14}px)`;
+  tæller.textContent = synlige + " fly i luften nær byen (" + fly.filter(f => !f.ægte).length + " fiktive)";
+  document.querySelector('[data-u="lyd"]').classList.toggle("klaret", klaret.has("lyd"));
+  requestAnimationFrame(frame);
+}
+
+nulstilFly();
+tjekUdfordringer();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

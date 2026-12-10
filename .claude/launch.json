@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "tetris", "runtimeExecutable": "powershell", "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:/Users/Bruger007/AppData/Local/Temp/claude/s/959757211691/scratchpad/serve.ps1"], "port": 8765 }
+  ]
+}

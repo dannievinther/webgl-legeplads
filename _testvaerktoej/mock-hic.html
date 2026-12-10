@@ -1,0 +1,38 @@
+<script>
+/* TEST-MOCK: simulerer HTML-in-canvas groft, kun til test af shader og logik.
+   Indsættes før sidens første <script> af lav-testkopi.ps1. Bruges aldrig i de rigtige sider.
+   - requestPaint kalder onpaint i næste requestAnimationFrame og tæller window.__paints
+   - texElementSubImage2D tegner farvede blokke ("overskrifter", "tekst") i stedet for ægte HTML
+   - updateElementGeometry gemmer bare y-forskydningen i window.__geo
+   Sider med "levende" i navnet får mørke farver, andre lyse. */
+(() => {
+  const Hs = { nav: 64, 's-hero': 760, 's-features': 820, 's-numbers': 900, 's-pricing': 760, 's-cta': 460 };
+  const dark = /levende/.test(location.pathname);
+  const ow = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth').get;
+  const oh = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight').get;
+  const isD = el => el.hasAttribute && el.hasAttribute('drawable');
+  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { get() { const v = ow.call(this); return v || (isD(this) ? innerWidth : 0); } });
+  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { get() { const v = oh.call(this); return v || (isD(this) ? (Hs[this.id] || 700) : 0); } });
+  window.__geo = {}; window.__paints = 0;
+  HTMLCanvasElement.prototype.requestPaint = function () {
+    requestAnimationFrame(() => { window.__paints++; this.onpaint && this.onpaint({ changedElements: [] }); });
+  };
+  HTMLCanvasElement.prototype.getElementImageDefaultSize = el => ({ width: el.offsetWidth, height: el.offsetHeight });
+  HTMLCanvasElement.prototype.updateElementGeometry = function (el, o) { window.__geo[el.id] = o.canvasTransform.f; };
+  const cols = dark
+    ? { nav: [11, 10, 22], 's-hero': [11, 10, 22], 's-features': [11, 10, 22], 's-numbers': [17, 15, 32], 's-pricing': [11, 10, 22], 's-cta': [11, 10, 22] }
+    : { nav: [255, 255, 255], 's-hero': [235, 230, 255], 's-features': [246, 245, 255], 's-numbers': [20, 18, 43], 's-pricing': [246, 245, 255], 's-cta': [246, 245, 255] };
+  WebGL2RenderingContext.prototype.texElementSubImage2D = function (t, l, x, y, el, cfg) {
+    const w = cfg ? cfg.width : el.offsetWidth, h = cfg ? cfg.height : el.offsetHeight;
+    const d = new Uint8Array(w * h * 4), c = cols[el.id] || [200, 200, 200];
+    for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) {
+      const i = (r * w + q) * 4; let v = c;
+      if ((r % 120) > 20 && (r % 120) < 44 && q > 40 && q < 40 + ((r / 120 | 0) * 97 % 300 + 160)) v = [109, 74, 255];   // "overskrifter"
+      else if (((r % 120) > 60 && (r % 120) < 70) && q > 40 && q < w * 0.6) v = [90, 86, 130];                         // "tekst"
+      else if (r < 3) v = [255, 74, 154];                                                                               // farvet streg øverst i hver del
+      d[i] = v[0]; d[i + 1] = v[1]; d[i + 2] = v[2]; d[i + 3] = 255;
+    }
+    this.texSubImage2D(t, l, 0, 0, w, h, this.RGBA, this.UNSIGNED_BYTE, d);
+  };
+})();
+</script>

@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Farvebølger – udforsk WebGL</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: system-ui, "Segoe UI", sans-serif; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+
+  #panel {
+    position: fixed; top: 12px; right: 12px; bottom: 12px; width: min(370px, calc(100vw - 24px));
+    display: flex; flex-direction: column;
+    background: rgba(15, 17, 32, .82); color: #eef0ff;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,.14); border-radius: 16px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.4);
+    transition: transform .25s ease, opacity .25s ease;
+  }
+  #panel.hidden { transform: translateX(calc(100% + 30px)); opacity: 0; pointer-events: none; }
+  #head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 4px; }
+  #head h1 { font-size: 16px; margin: 0; letter-spacing: .3px; }
+  .iconbtn { background: rgba(255,255,255,.1); color: inherit; border: 0; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 13px; }
+  .iconbtn:hover { background: rgba(255,255,255,.2); }
+  #tabs { display: flex; gap: 4px; padding: 8px 10px 0; }
+  #tabs button { flex: 1; padding: 8px 4px; font-size: 12.5px; border: 0; border-radius: 8px 8px 0 0; background: transparent; color: #b9bdea; cursor: pointer; }
+  #tabs button.active { background: rgba(255,255,255,.1); color: #fff; font-weight: 600; }
+  #body { flex: 1; overflow-y: auto; padding: 14px; background: rgba(255,255,255,.05); border-radius: 0 0 16px 16px; }
+  .tab { display: none; } .tab.active { display: block; }
+
+  .intro { font-size: 13px; line-height: 1.5; color: #cfd2f7; margin: 0 0 14px; }
+  .group { margin-bottom: 16px; }
+  .group h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: #8e94d8; margin: 0 0 8px; }
+  .row { margin-bottom: 12px; }
+  .rowtop { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+  .rowtop .name { flex: 1; }
+  .rowtop .val { font-variant-numeric: tabular-nums; color: #9fe3ff; min-width: 54px; text-align: right; font-size: 12.5px; }
+  .q { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: transparent; color: #ccd; cursor: pointer; font-size: 12px; padding: 0; }
+  .q:hover { background: rgba(255,255,255,.18); }
+  input[type=range] { width: 100%; margin: 6px 0 0; accent-color: #8fa6ff; }
+  .explain { display: none; font-size: 12.5px; line-height: 1.5; background: rgba(120,140,255,.14); border-left: 3px solid #8fa6ff; padding: 8px 10px; margin-top: 6px; border-radius: 0 8px 8px 0; color: #dfe2ff; }
+  .explain.open { display: block; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip { padding: 7px 11px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.06); color: #fff; cursor: pointer; font-size: 12.5px; }
+  .chip:hover { background: rgba(255,255,255,.16); }
+  .chip.on { background: #8fa6ff; color: #101226; border-color: #8fa6ff; font-weight: 600; }
+  .bigbtn { width: 100%; padding: 10px; border-radius: 10px; border: 0; background: rgba(255,255,255,.12); color: #fff; cursor: pointer; font-size: 13.5px; margin-top: 4px; }
+  .bigbtn:hover { background: rgba(255,255,255,.22); }
+  .bigbtn.primary { background: #8fa6ff; color: #101226; font-weight: 600; }
+
+  .card { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .card.done { border-color: #6fe3a0; background: rgba(111,227,160,.12); }
+  .card h3 { margin: 0 0 4px; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+  .card p { margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: #d6d9fb; }
+  .card .mini { padding: 5px 10px; font-size: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: transparent; color: #fff; cursor: pointer; margin-right: 6px; }
+  .card .mini:hover { background: rgba(255,255,255,.16); }
+  .hint { display: none; margin-top: 8px; font-size: 12.5px; color: #ffe6a3; }
+  .hint.open { display: block; }
+  .tick { font-size: 16px; }
+  #progress { height: 8px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; margin: 0 0 6px; }
+  #progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg,#8fa6ff,#6fe3a0); transition: width .4s; }
+  #progtext { font-size: 12.5px; color: #cfd2f7; margin: 0 0 12px; }
+  .opts { display: flex; flex-direction: column; gap: 6px; }
+  .opts button { text-align: left; padding: 9px 11px; border-radius: 9px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #fff; cursor: pointer; font-size: 13px; }
+  .opts button:hover:not(:disabled) { background: rgba(255,255,255,.16); }
+  .opts button.right { background: rgba(111,227,160,.3); border-color: #6fe3a0; }
+  .opts button.wrong { background: rgba(255,120,120,.25); border-color: #ff8a8a; }
+  .opts button:disabled { cursor: default; }
+  .verdict { display: none; margin-top: 8px; font-size: 12.5px; line-height: 1.5; color: #dfe2ff; }
+  .verdict.open { display: block; }
+
+  #fab { position: fixed; top: 12px; right: 12px; display: none; }
+  #fab.show { display: block; }
+  #fab button { padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.3); background: rgba(15,17,32,.75); color: #fff; cursor: pointer; font-size: 14px; backdrop-filter: blur(10px); }
+  #toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
+    background: rgba(15,17,32,.9); color: #fff; padding: 11px 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2);
+    font-size: 14px; transition: all .3s; max-width: 80vw; text-align: center; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .kbd { font-size: 11px; color: #9ba0d8; margin-top: 10px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="fab"><button id="openBtn">☰ Menu</button></div>
+
+<div id="panel">
+  <div id="head">
+    <h1>🌊 Farvebølger-laboratoriet</h1>
+    <button class="iconbtn" id="hideBtn" title="Skjul menuen (H)">Skjul</button>
+  </div>
+  <div id="tabs">
+    <button data-tab="explore" class="active">Udforsk</button>
+    <button data-tab="challenge">Udfordringer</button>
+    <button data-tab="guess">Gæt først</button>
+    <button data-tab="words">Ordbog</button>
+  </div>
+  <div id="body">
+
+    <!-- UDFORSK -->
+    <div class="tab active" id="tab-explore">
+      <p class="intro">Alt det her bliver tegnet af dit grafikkort, pixel for pixel. Rør ved tingene og se hvad der sker. Tryk på <b>?</b> for at få forklaringen.</p>
+
+      <div class="group">
+        <h2>Bølgerne</h2>
+        <div class="row">
+          <div class="rowtop"><span class="name">Bølger til/fra</span><button class="q" data-explain="e-waves">?</button></div>
+          <div class="chips" id="waveChips"></div>
+          <div class="explain" id="e-waves">Billedet er fire forskellige bølger lagt oven på hinanden. Slå dem til og fra én ad gangen. Kan du se, hvilken form hver bølge har? Hvad sker der, hvis du slår dem alle fra?</div>
+        </div>
+        <div id="sliders-waves"></div>
+      </div>
+
+      <div class="group">
+        <h2>Bevægelse og mus</h2>
+        <div id="sliders-motion"></div>
+      </div>
+
+      <div class="group">
+        <h2>Farver</h2>
+        <div class="row">
+          <div class="rowtop"><span class="name">Palette</span><button class="q" data-explain="e-pal">?</button></div>
+          <div class="chips" id="palChips"></div>
+          <div class="explain" id="e-pal">En palette er en formel, der laver et tal om til en farve. Hver bølgehøjde får sin egen farve. Her har du fire forskellige formler at vælge imellem.</div>
+        </div>
+        <div id="sliders-color"></div>
+      </div>
+
+      <div class="group">
+        <h2>Pixels</h2>
+        <div id="sliders-pixel"></div>
+      </div>
+
+      <button class="bigbtn" id="resetBtn">↺ Nulstil alt</button>
+      <button class="bigbtn" id="randomBtn">🎲 Overrask mig</button>
+      <div class="kbd">Genvej: tryk <b>H</b> for at skjule eller vise menuen.</div>
+    </div>
+
+    <!-- UDFORDRINGER -->
+    <div class="tab" id="tab-challenge">
+      <p class="intro">Opgaverne forklarer ikke hvordan. Du skal selv finde ud af, hvilke knapper der gør hvad. Der er et hint, hvis du sidder fast.</p>
+      <div id="progress"><i></i></div>
+      <p id="progtext"></p>
+      <div id="challengeList"></div>
+    </div>
+
+    <!-- GÆT FØRST -->
+    <div class="tab" id="tab-guess">
+      <p class="intro">Gæt først, så ser du det bagefter på skærmen. Hvis du gætter forkert, lærer du mest.</p>
+      <div id="quizList"></div>
+    </div>
+
+    <!-- ORDBOG -->
+    <div class="tab" id="tab-words">
+      <p class="intro">Ordene, du møder i WebGL. Tryk på <b>Vis det</b> for at se ordet i aktion i 4 sekunder.</p>
+      <div id="wordList"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* =====================================================
+   WebGL-delen: ét billede tegnet af grafikkortet
+   ===================================================== */
+const canvas = document.getElementById('c');
+const gl = canvas.getContext('webgl');
+if (!gl) { document.body.insertAdjacentHTML('afterbegin', '<p style="color:#fff;padding:20px">Din browser understøtter ikke WebGL.</p>'); throw new Error('Ingen WebGL'); }
+
+const vertexSrc = `
+  attribute vec2 aPos;
+  void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
+`;
+
+const fragmentSrc = `
+  precision mediump float;
+  uniform vec2  uRes;
+  uniform float uTime;
+  uniform vec2  uMouse;
+  uniform float uMouseK;
+  uniform float uFreq;
+  uniform float uAngle;
+  uniform vec4  uW;
+  uniform vec3  uPhase;
+  uniform float uHue;
+  uniform float uBright;
+  uniform float uPixel;
+  uniform float uBands;
+
+  void main() {
+    vec2 fc = gl_FragCoord.xy;
+    if (uPixel > 1.0) fc = (floor(fc / uPixel) + 0.5) * uPixel;
+    vec2 p = (fc - 0.5 * uRes) / uRes.y;
+
+    vec2 m = (uMouse - 0.5) * vec2(uRes.x / uRes.y, 1.0);
+    float d = distance(p, m);
+    p += (p - m) * uMouseK * exp(-d * 4.0);
+
+    float c = cos(uAngle), s = sin(uAngle);
+    p = mat2(c, -s, s, c) * p;
+    p *= uFreq;
+
+    float t = uTime * 0.25;
+    float v = 0.0;
+    v += uW.x * sin(p.x * 3.0 + t);
+    v += uW.y * sin(p.y * 4.0 - t * 1.3);
+    v += uW.z * sin((p.x + p.y) * 3.0 + t * 0.7);
+    v += uW.w * sin(length(p) * 6.0 - t * 1.5);
+    v /= max(uW.x + uW.y + uW.z + uW.w, 1.0);
+
+    vec3 col = 0.5 + 0.5 * cos(6.2831 * (v * 0.5 + uPhase + uHue) + t);
+    if (uBands > 1.5) col = min(floor(col * uBands) / (uBands - 1.0), 1.0);
+    col = mix(vec3(0.1, 0.12, 0.25), col, uBright);
+
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+function compile(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+const program = gl.createProgram();
+gl.attachShader(program, compile(gl.VERTEX_SHADER, vertexSrc));
+gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragmentSrc));
+gl.linkProgram(program);
+if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+gl.useProgram(program);
+
+const buffer = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+const aPos = gl.getAttribLocation(program, 'aPos');
+gl.enableVertexAttribArray(aPos);
+gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+const U = {};
+['uRes','uTime','uMouse','uMouseK','uFreq','uAngle','uW','uPhase','uHue','uBright','uPixel','uBands']
+  .forEach(n => U[n] = gl.getUniformLocation(program, n));
+
+let dpr = 1;
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(innerWidth * dpr);
+  canvas.height = Math.floor(innerHeight * dpr);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+}
+addEventListener('resize', resize); resize();
+
+/* =====================================================
+   Tilstand: alle de ting man kan skrue på
+   ===================================================== */
+const DEFAULTS = { speed: 100, freq: 100, angle: 0, mouse: 25, hue: 0, bright: 65, pixel: 1, bands: 0, palette: 0, waves: [1,1,1,1] };
+const clone = o => JSON.parse(JSON.stringify(o));
+const S = clone(DEFAULTS);
+let mouseMoved = false;
+
+const PALETTES = [
+  { name: 'Pastel',    phase: [0.00, 0.33, 0.67] },
+  { name: 'Ild',       phase: [0.00, 0.10, 0.20] },
+  { name: 'Hav',       phase: [0.50, 0.60, 0.70] },
+  { name: 'Sort-hvid', phase: [0.00, 0.00, 0.00] },
+];
+
+const mouse = { x: .5, y: .5, tx: .5, ty: .5 };
+addEventListener('pointermove', e => {
+  mouse.tx = e.clientX / innerWidth;
+  mouse.ty = 1 - e.clientY / innerHeight;
+  mouseMoved = true;
+});
+
+let T = 0, last = performance.now();
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.1); last = now;
+  T += dt * S.speed / 100;
+  mouse.x += (mouse.tx - mouse.x) * 0.05;
+  mouse.y += (mouse.ty - mouse.y) * 0.05;
+
+  gl.uniform2f(U.uRes, canvas.width, canvas.height);
+  gl.uniform1f(U.uTime, T);
+  gl.uniform2f(U.uMouse, mouse.x, mouse.y);
+  gl.uniform1f(U.uMouseK, S.mouse / 100 * 0.6);
+  gl.uniform1f(U.uFreq, S.freq / 100);
+  gl.uniform1f(U.uAngle, S.angle * Math.PI / 180);
+  gl.uniform4f(U.uW, ...S.waves);
+  gl.uniform3f(U.uPhase, ...PALETTES[S.palette].phase);
+  gl.uniform1f(U.uHue, S.hue / 100);
+  gl.uniform1f(U.uBright, S.bright / 100);
+  gl.uniform1f(U.uPixel, S.pixel * dpr);
+  gl.uniform1f(U.uBands, S.bands);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+  checkChallenges();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* =====================================================
+   Menuen
+   ===================================================== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+
+const SLIDERS = {
+  waves: [
+    { key: 'freq', name: 'Bølgetæthed', min: 30, max: 400, fmt: v => (v/100).toFixed(1) + '×',
+      info: 'Zoomer ind eller ud på mønsteret. Jo højere tal, jo flere og smallere bølger.' },
+    { key: 'angle', name: 'Drejning', min: 0, max: 360, fmt: v => v + '°',
+      info: 'Drejer hele mønsteret rundt om midten, ligesom at dreje et billede på bordet.' },
+  ],
+  motion: [
+    { key: 'speed', name: 'Tidshastighed', min: 0, max: 600, fmt: v => (v/100).toFixed(1) + '×',
+      info: 'Grafikkortet får at vide, hvad klokken er, og bølgerne flytter sig ud fra det. Her bestemmer du, hvor hurtigt tiden tæller op.' },
+    { key: 'mouse', name: 'Musens kraft', min: 0, max: 100, fmt: v => v + '%',
+      info: 'Hvor meget din musemarkør skubber til bølgerne. Musens position bliver sendt til grafikkortet igen og igen, mange gange i sekundet.' },
+  ],
+  color: [
+    { key: 'hue', name: 'Farveforskydning', min: 0, max: 100, fmt: v => v + '%',
+      info: 'Skubber paletten rundt, så alle farver skifter plads. Ved 100 % er du næsten tilbage, hvor du startede. Hvorfor mon?' },
+    { key: 'bright', name: 'Lysstyrke', min: 0, max: 100, fmt: v => v + '%',
+      info: 'Blander billedet med en mørk blå farve. Jo lavere tal, jo mere af den mørke farve.' },
+    { key: 'bands', name: 'Farvetrin', min: 0, max: 8, fmt: v => v < 2 ? 'Jævn' : v + ' trin',
+      info: 'Afrunder farverne til få trin, ligesom i et gammelt spil. Ved 0 og 1 er overgangene jævne.' },
+  ],
+  pixel: [
+    { key: 'pixel', name: 'Pixelstørrelse', min: 1, max: 80, fmt: v => v < 2 ? 'Normal' : v + ' px',
+      info: 'Normalt regner grafikkortet en farve ud for hver eneste pixel. Her tvinger du store blokke til at dele den samme farve.' },
+  ],
+};
+
+function sliderRow(d) {
+  return `<div class="row">
+    <div class="rowtop"><span class="name">${d.name}</span><span class="val" id="val-${d.key}"></span><button class="q" data-explain="e-${d.key}">?</button></div>
+    <input type="range" min="${d.min}" max="${d.max}" step="1" data-key="${d.key}">
+    <div class="explain" id="e-${d.key}">${d.info}</div>
+  </div>`;
+}
+for (const g in SLIDERS) $('#sliders-' + g).innerHTML = SLIDERS[g].map(sliderRow).join('');
+const SLIDER_DEF = Object.values(SLIDERS).flat();
+
+$('#waveChips').innerHTML = [1,2,3,4].map(i => `<button class="chip" data-wave="${i-1}">Bølge ${i}</button>`).join('');
+$('#palChips').innerHTML = PALETTES.map((p, i) => `<button class="chip" data-pal="${i}">${p.name}</button>`).join('');
+
+function syncUI() {
+  $$('input[type=range]').forEach(inp => { inp.value = S[inp.dataset.key]; });
+  SLIDER_DEF.forEach(d => { $('#val-' + d.key).textContent = d.fmt(S[d.key]); });
+  $$('[data-wave]').forEach(b => b.classList.toggle('on', S.waves[b.dataset.wave] === 1));
+  $$('[data-pal]').forEach(b => b.classList.toggle('on', +b.dataset.pal === S.palette));
+}
+
+/* ---- Fælles handlinger ---- */
+let toastTimer;
+function toast(msg, ms = 2600) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+function setState(patch) { Object.assign(S, clone(DEFAULTS), clone(patch)); syncUI(); }
+let demoToken = 0;
+function demo(patch, msg) {
+  const before = clone(S); const token = ++demoToken;
+  Object.assign(S, clone(patch)); syncUI(); toast(msg, 4000);
+  setTimeout(() => { if (token === demoToken) { Object.assign(S, before); syncUI(); } }, 4000);
+}
+
+/* ---- Events ---- */
+$('#panel').addEventListener('input', e => {
+  if (e.target.matches('input[type=range]')) { demoToken++; S[e.target.dataset.key] = +e.target.value; syncUI(); }
+});
+$('#panel').addEventListener('click', e => {
+  const t = e.target;
+  if (t.dataset.explain) $('#' + t.dataset.explain).classList.toggle('open');
+  if (t.dataset.wave !== undefined) { demoToken++; const i = +t.dataset.wave; S.waves[i] = S.waves[i] ? 0 : 1; syncUI(); }
+  if (t.dataset.pal !== undefined) { demoToken++; S.palette = +t.dataset.pal; syncUI(); }
+  if (t.dataset.tab) {
+    $$('#tabs button').forEach(b => b.classList.toggle('active', b === t));
+    $$('.tab').forEach(x => x.classList.toggle('active', x.id === 'tab-' + t.dataset.tab));
+  }
+});
+$('#resetBtn').onclick = () => { demoToken++; setState({}); toast('Alt er nulstillet'); };
+$('#randomBtn').onclick = () => {
+  demoToken++;
+  const r = (a, b) => Math.round(a + Math.random() * (b - a));
+  const waves = [0,0,0,0].map(() => Math.random() < .6 ? 1 : 0); if (!waves.some(Boolean)) waves[r(0,3)] = 1;
+  setState({ speed: r(30, 300), freq: r(50, 300), angle: r(0, 360), mouse: r(0, 100), hue: r(0, 100),
+             bright: r(40, 100), pixel: Math.random() < .25 ? r(8, 40) : 1, bands: Math.random() < .3 ? r(3, 6) : 0,
+             palette: r(0, 3), waves });
+  toast('Se hvad der skete!');
+};
+function togglePanel(show) {
+  $('#panel').classList.toggle('hidden', !show);
+  $('#fab').classList.toggle('show', !show);
+}
+$('#hideBtn').onclick = () => togglePanel(false);
+$('#openBtn').onclick = () => togglePanel(true);
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'h') togglePanel($('#panel').classList.contains('hidden')); });
+
+/* =====================================================
+   Udfordringer
+   ===================================================== */
+const onlyWave = i => S.waves.every((w, k) => w === (k === i ? 1 : 0));
+const CHALLENGES = [
+  { t: 'Frys tiden', d: 'Få bølgerne til at stå helt stille.',
+    hint: 'Der er en skyder under "Bevægelse og mus", som styrer hvor hurtigt tiden løber.',
+    ok: () => S.speed === 0 },
+  { t: 'Lodrette striber', d: 'Få skærmen til kun at vise lodrette striber, uden cirkler og skråstreger.',
+    hint: 'Slå bølgerne fra og til én ad gangen. Én af dem laver kun striber. Se også på drejningen.',
+    ok: () => onlyWave(0) && (S.angle <= 8 || S.angle >= 352 || Math.abs(S.angle - 180) <= 8) },
+  { t: 'Vandrette striber', d: 'Nu skal stribene ligge ned i stedet for at stå op.',
+    hint: 'Du har brug for den samme bølge som før, og en skyder, der kan dreje mønsteret en kvart omgang.',
+    ok: () => onlyWave(0) && (Math.abs(S.angle - 90) <= 8 || Math.abs(S.angle - 270) <= 8) },
+  { t: 'Koncentriske ringe', d: 'Find den bølge, der laver cirkler som ringe i vandet, og vis den alene.',
+    hint: 'Én af de fire bølger er rund. Prøv dem alle sammen alene.',
+    ok: () => onlyWave(3) },
+  { t: 'Pixelkunst', d: 'Få billedet til at se ud, som om det er bygget af store klodser.',
+    hint: 'Under "Pixels" kan du tvinge mange pixels til at dele samme farve.',
+    ok: () => S.pixel >= 30 },
+  { t: 'Som et gammelt spil', d: 'Begræns farverne til præcis 3 trin, så overgangene bliver til tydelige skel.',
+    hint: 'Under "Farver" er en skyder, der afrunder farverne.',
+    ok: () => S.bands === 3 },
+  { t: 'Næsten mørkt', d: 'Skru ned, så billedet næsten er væk, og kun en mørk flade er tilbage.',
+    hint: 'Hvilken skyder blander med mørkeblå?',
+    ok: () => S.bright <= 10 },
+  { t: 'Magnetmusen', d: 'Gør musen så stærk som muligt, og bevæg den så hen over billedet.',
+    hint: 'Musens kraft er en skyder. Husk at flytte musen bagefter.',
+    ok: () => S.mouse >= 90 && mouseMoved },
+  { t: 'Hypnose', d: 'Sort-hvidt, hurtigt (mindst 3×) og med mindst tre bølger slået til.',
+    hint: 'Her skal du bruge både en palette, tidshastigheden og bølge-knapperne.',
+    ok: () => S.palette === 3 && S.speed >= 300 && S.waves.reduce((a, b) => a + b, 0) >= 3 },
+];
+const done = new Set();
+$('#challengeList').innerHTML = CHALLENGES.map((c, i) => `
+  <div class="card" id="ch-${i}">
+    <h3><span class="tick" id="tick-${i}">⬜</span> ${i + 1}. ${c.t}</h3>
+    <p>${c.d}</p>
+    <button class="mini" data-hint="${i}">Giv mig et hint</button>
+    <div class="hint" id="hint-${i}">💡 ${c.hint}</div>
+  </div>`).join('');
+$('#challengeList').addEventListener('click', e => {
+  if (e.target.dataset.hint) $('#hint-' + e.target.dataset.hint).classList.toggle('open');
+});
+function updateProgress() {
+  $('#progress i').style.width = (done.size / CHALLENGES.length * 100) + '%';
+  $('#progtext').textContent = done.size === CHALLENGES.length
+    ? '🏆 Du har klaret alle! Du kan nu styre grafikkortet, som du vil.'
+    : `${done.size} af ${CHALLENGES.length} klaret`;
+}
+updateProgress();
+function checkChallenges() {
+  CHALLENGES.forEach((c, i) => {
+    if (done.has(i) || !c.ok()) return;
+    done.add(i);
+    $('#ch-' + i).classList.add('done'); $('#tick-' + i).textContent = '✅';
+    updateProgress();
+    toast(done.size === CHALLENGES.length ? '🏆 Alle udfordringer klaret!' : `✅ Klaret: ${c.t}`);
+  });
+}
+
+/* =====================================================
+   Gæt først
+   ===================================================== */
+const QUIZ = [
+  { q: 'Hvad sker der, hvis du skruer "Bølgetæthed" helt op?',
+    o: ['Bølgerne bliver bredere og roligere', 'Bølgerne bliver smallere og tættere', 'Det er kun farverne, der ændrer sig'],
+    a: 1, patch: { freq: 400 }, why: 'Du zoomer ud, så der kommer flere bølger på samme skærm, og hver bølge bliver smallere.' },
+  { q: 'Hvad sker der, hvis "Pixelstørrelse" sættes til 60?',
+    o: ['Billedet bliver sløret', 'Billedet bliver til store firkantede blokke', 'Billedet bliver mørkere'],
+    a: 1, patch: { pixel: 60 }, why: 'Grafikkortet regner stadig farven ud pixel for pixel, men her får hele blokken samme svar. Det er ikke det samme som sløring, for kanterne er hårde.' },
+  { q: 'Du sætter "Tidshastighed" til 0. Hvad sker der med programmet bag billedet?',
+    o: ['Det stopper helt', 'Billedet fryser, men programmet tegner stadig igen og igen', 'Skærmen bliver sort'],
+    a: 1, patch: { speed: 0 }, why: 'Programmet tegner stadig billedet mange gange i sekundet. Det er bare tiden, der står stille, så hver tegning ser ens ud. Prøv at bevæge musen, så kan du se, at billedet stadig lever.' },
+  { q: 'Hvad sker der, hvis "Lysstyrke" sættes til 0?',
+    o: ['Skærmen bliver helt sort', 'Der er kun en mørkeblå flade tilbage', 'Bølgerne bliver hurtigere'],
+    a: 1, patch: { bright: 0 }, why: 'Billedet bliver blandet 100 % med en mørkeblå farve, så bølgerne forsvinder, men farven er ikke helt sort.' },
+  { q: 'Du slår alle fire bølger fra. Hvad tror du, du ser?',
+    o: ['Én ensfarvet flade', 'Skærmen bliver sort', 'De samme bølger som før'],
+    a: 0, patch: { waves: [0, 0, 0, 0] }, why: 'Uden bølger har alle pixels den samme bølgehøjde, og dermed den samme farve. Farven skifter dog stadig langsomt med tiden. Se selv!' },
+];
+$('#quizList').innerHTML = QUIZ.map((x, i) => `
+  <div class="card" id="qz-${i}">
+    <h3>${i + 1}. ${x.q}</h3>
+    <div class="opts">${x.o.map((t, k) => `<button data-qz="${i}" data-k="${k}">${t}</button>`).join('')}</div>
+    <div class="verdict" id="vd-${i}"></div>
+  </div>`).join('');
+$('#quizList').addEventListener('click', e => {
+  const b = e.target; if (b.dataset.qz === undefined) return;
+  const i = +b.dataset.qz, k = +b.dataset.k, x = QUIZ[i];
+  $$(`[data-qz="${i}"]`).forEach(btn => { btn.disabled = true; if (+btn.dataset.k === x.a) btn.classList.add('right'); });
+  if (k !== x.a) b.classList.add('wrong');
+  const v = $('#vd-' + i);
+  v.innerHTML = (k === x.a ? '🎉 <b>Rigtigt!</b> ' : '🤔 <b>Ikke helt.</b> ') + x.why + ' <br><br><button class="mini" data-again="' + i + '">Se det igen</button>';
+  v.classList.add('open');
+  demoToken++; setState(x.patch);
+  setTimeout(() => { if (demoToken) {} }, 0);
+});
+$('#quizList').addEventListener('click', e => {
+  if (e.target.dataset.again !== undefined) { demoToken++; setState(QUIZ[+e.target.dataset.again].patch); }
+});
+
+/* =====================================================
+   Ordbog
+   ===================================================== */
+const WORDS = [
+  { w: 'Shader', d: 'Et lille program, som kører på grafikkortet og ikke på processoren. Her er der to: den ene placerer hjørnerne, og den anden bestemmer farven på hver eneste pixel.',
+    demo: { patch: { waves: [1, 0, 0, 0], palette: 3, bands: 0 }, msg: 'Farven på hver pixel bliver regnet ud af en shader. Her er det kun én bølge.' } },
+  { w: 'Fragment (pixel)', d: 'Grafikkortet regner farven ud for hver pixel for sig, og de beregninger sker alle sammen på samme tid. Derfor er grafikkort så hurtige til netop dette.',
+    demo: { patch: { pixel: 60 }, msg: 'Store blokke: mange pixels får samme svar fra grafikkortet.' } },
+  { w: 'Uniform', d: 'En værdi, som JavaScript sender til grafikkortet, og som er ens for alle pixels. Eksempler her: klokken, skærmens størrelse, musens position og alle dine skydere.',
+    demo: { patch: { mouse: 100 }, msg: 'Bevæg musen! Musens position er en uniform, som ændrer sig hele tiden.' } },
+  { w: 'Sinusbølge', d: 'En blød bølge, der går op og ned. Den bruges overalt, hvor noget skal føles naturligt. Billedet her er fire sinusbølger lagt oven på hinanden.',
+    demo: { patch: { waves: [0, 1, 0, 0], palette: 0 }, msg: 'Én enkelt sinusbølge giver rolige striber.' } },
+  { w: 'Render-løkke', d: 'Grafikken tegnes igen og igen, typisk 60 gange i sekundet. Når noget bevæger sig, er det en ny tegning med lidt anden tid.',
+    demo: { patch: { speed: 600 }, msg: 'Tiden løber seks gange så hurtigt, men tegningen sker lige så ofte som før.' } },
+  { w: 'Palette', d: 'En formel, som laver et tal (bølgehøjden) om til en farve. Skift formel, og alle farver skifter, uden at bølgerne ændrer sig.',
+    demo: { patch: { palette: 1 }, msg: 'Samme bølger, ny formel for farverne.' } },
+  { w: 'Canvas', d: 'Det rektangel på siden, som grafikkortet tegner i. Din skærm viser kun resultatet.',
+    demo: { patch: { pixel: 1, bands: 4 }, msg: 'Samme tegneflade, men farverne er rundet af til få trin.' } },
+];
+$('#wordList').innerHTML = WORDS.map((x, i) => `
+  <div class="card">
+    <h3>${x.w}</h3>
+    <p>${x.d}</p>
+    <button class="mini" data-demo="${i}">▶ Vis det</button>
+  </div>`).join('');
+$('#wordList').addEventListener('click', e => {
+  if (e.target.dataset.demo !== undefined) { const x = WORDS[+e.target.dataset.demo]; demo(x.demo.patch, x.demo.msg); }
+});
+
+syncUI();
+toast('Velkommen! Rør ved skyderne eller prøv fanen "Udfordringer"', 4500);
+</script>
+</body>
+</html>

@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dovenskab™ – skyd huller i siden</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #f6f5ff; font-family: system-ui, "Segoe UI", sans-serif; }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  #plain { display: none; position: fixed; inset: 0; overflow-y: auto; }
+  body.plain #plain { display: block; }
+  body.plain #gl, body.plain #hud, body.plain #hint, body.plain #tune { display: none; }
+  #gl, #gl * { touch-action: none; -webkit-tap-highlight-color: transparent; }
+  #tune { position: fixed; right: 12px; bottom: var(--hudTop, 96px); z-index: 12; width: min(340px, calc(100vw - 20px)); max-height: calc(100dvh - var(--hudTop, 96px) - 80px); overflow-y: auto; overscroll-behavior: contain;
+    padding: 14px; border-radius: 16px; background: rgba(15,14,35,.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.18); color: #fff; font-size: 13px; }
+  #tune[hidden] { display: none; }
+  #tune .tr { margin-bottom: 10px; }
+  #tune .tt { display: flex; justify-content: space-between; }
+  #tune .tt b { font-weight: 500; color: #9fe3ff; font-variant-numeric: tabular-nums; }
+  #tune input[type=range] { width: 100%; margin: 4px 0 0; accent-color: #fff; }
+  #tune button { font: inherit; color: #fff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); border-radius: 10px; padding: 8px 12px; cursor: pointer; width: 100%; }
+  #tune button:hover { background: rgba(255,255,255,.22); }
+
+  /* =====================================================
+     Selve hjemmesiden: helt almindelig HTML og CSS
+     ===================================================== */
+  :root { --ink: #14122b; --muted: #5d5a7a; --violet: #6d4aff; --pink: #ff4a9a; --mint: #12c9a0; --bg: #f6f5ff; }
+  .sec, .nav { width: 100vw; box-sizing: border-box; color: var(--ink); font-family: system-ui, "Segoe UI", sans-serif; line-height: 1.5; cursor: crosshair; }
+  .sec *, .nav * { cursor: crosshair; box-sizing: border-box; }
+  .sec { background: var(--bg); position: relative; overflow: hidden; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px; position: relative; }
+  h1, h2, h3, p { margin: 0; }
+  .grad { background: linear-gradient(95deg, var(--violet), var(--pink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .btn { font: inherit; font-weight: 600; border: 0; border-radius: 14px; padding: 14px 22px; background: var(--ink); color: #fff; box-shadow: 0 8px 20px rgba(20,18,43,.22); }
+  .btn:hover { background: #2a2650; }
+  .btn.ghost { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px #dcd9f2; }
+  .btn.ghost:hover { background: #f0eeff; }
+  .eyebrow { display: inline-block; font-size: 13px; font-weight: 600; letter-spacing: .4px; color: var(--violet); background: #ece8ff; padding: 6px 12px; border-radius: 99px; }
+
+  /* Menu (fast øverst) */
+  .nav { background: rgba(255,255,255,.88); border-bottom: 1px solid rgba(20,18,43,.08); height: 64px; }
+  .nav .wrap { height: 64px; display: flex; align-items: center; justify-content: space-between; }
+  .logo { font-weight: 800; font-size: 20px; letter-spacing: -.5px; }
+  .logo b { color: var(--violet); }
+  .nav ul { display: flex; gap: 26px; list-style: none; margin: 0; padding: 0; font-size: 15px; font-weight: 500; color: var(--muted); }
+  .nav li:hover { color: var(--ink); }
+  .nav .btn { padding: 9px 16px; font-size: 14px; border-radius: 11px; box-shadow: none; }
+  body.plain .nav { position: sticky; top: 0; z-index: 5; }
+
+  /* Hero */
+  #s-hero { padding: 130px 0 90px; background:
+      radial-gradient(520px 360px at 85% 20%, rgba(255,74,154,.22), transparent 70%),
+      radial-gradient(560px 420px at 10% 70%, rgba(109,74,255,.22), transparent 70%), var(--bg); }
+  .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; }
+  .hero h1 { font-size: clamp(38px, 6vw, 68px); line-height: 1.04; letter-spacing: -2px; font-weight: 800; margin: 18px 0 18px; }
+  .hero p.lead { font-size: 19px; color: var(--muted); max-width: 520px; margin-bottom: 28px; }
+  .hero .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .trust { margin-top: 26px; font-size: 14px; color: var(--muted); }
+  .mock { background: #fff; border-radius: 22px; box-shadow: 0 30px 60px rgba(60,40,140,.22); overflow: hidden; border: 1px solid #ebe8fb; }
+  .mock-head { display: flex; gap: 7px; padding: 14px 16px; background: #faf9ff; border-bottom: 1px solid #efedfb; }
+  .mock-head i { width: 11px; height: 11px; border-radius: 50%; background: #ddd9f5; }
+  .mock-body { padding: 22px; }
+  .stat b { font-size: 46px; letter-spacing: -1.5px; }
+  .stat span { display: block; color: var(--muted); font-size: 14px; }
+  .bars { display: flex; align-items: flex-end; gap: 9px; height: 110px; margin: 18px 0; }
+  .bars i { flex: 1; border-radius: 8px 8px 3px 3px; background: linear-gradient(180deg, var(--violet), #b9a8ff); }
+  .ok { display: inline-block; background: #d9fbf0; color: #087a5e; font-weight: 600; font-size: 14px; padding: 8px 13px; border-radius: 99px; }
+
+  /* Funktioner */
+  #s-features { padding: 90px 0; }
+  .head { text-align: center; max-width: 640px; margin: 0 auto 48px; }
+  .head h2 { font-size: clamp(30px, 4.4vw, 46px); letter-spacing: -1.4px; line-height: 1.1; font-weight: 800; margin: 14px 0 12px; }
+  .head p { color: var(--muted); font-size: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+  .card { background: #fff; border-radius: 22px; padding: 26px; border: 1px solid #ebe8fb; box-shadow: 0 10px 30px rgba(60,40,140,.07); }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(60,40,140,.14); }
+  .ico { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 24px; margin-bottom: 16px; }
+  .card h3 { font-size: 20px; letter-spacing: -.4px; margin-bottom: 6px; }
+  .card p { color: var(--muted); font-size: 15.5px; }
+
+  /* Tal og udtalelser */
+  #s-numbers { padding: 80px 0; background: var(--ink); color: #fff; }
+  #s-numbers .head p { color: #b9b6d8; }
+  .nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 18px; margin-bottom: 56px; }
+  .num { padding: 24px; border-radius: 20px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); }
+  .num b { display: block; font-size: 44px; letter-spacing: -1.5px; background: linear-gradient(95deg, #a995ff, #ff8ac2); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .num span { color: #c9c6e6; font-size: 14.5px; }
+  .quotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+  .quote { padding: 26px; border-radius: 20px; background: #fff; color: var(--ink); }
+  .quote p { font-size: 17px; margin-bottom: 18px; }
+  .who { display: flex; gap: 12px; align-items: center; font-size: 14px; }
+  .who i { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--violet), var(--pink)); }
+  .who span { color: var(--muted); display: block; font-size: 13px; }
+
+  /* Priser */
+  #s-pricing { padding: 90px 0; }
+  .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 18px; align-items: stretch; }
+  .plan { background: #fff; border-radius: 24px; padding: 30px; border: 1px solid #ebe8fb; display: flex; flex-direction: column; gap: 10px; }
+  .plan.pop { background: linear-gradient(160deg, var(--violet), #9b5bff 60%, var(--pink)); color: #fff; border: 0; box-shadow: 0 30px 60px rgba(109,74,255,.35); }
+  .plan h3 { font-size: 20px; }
+  .price { font-size: 46px; font-weight: 800; letter-spacing: -1.5px; }
+  .price small { font-size: 16px; font-weight: 500; opacity: .7; letter-spacing: 0; }
+  .plan ul { list-style: none; margin: 6px 0 14px; padding: 0; display: grid; gap: 8px; font-size: 15.5px; }
+  .plan li::before { content: "✓ "; color: var(--mint); font-weight: 700; }
+  .plan.pop li::before { color: #fff; }
+  .plan .btn { margin-top: auto; width: 100%; }
+  .plan.pop .btn { background: #fff; color: var(--ink); }
+
+  /* Afslutning */
+  #s-cta { padding: 20px 0 0; }
+  .banner { text-align: center; padding: 64px 24px; border-radius: 32px; background: linear-gradient(120deg, #1b1740, #3b2a9c 60%, #7a3cff); color: #fff; }
+  .banner h2 { font-size: clamp(30px, 4.6vw, 50px); letter-spacing: -1.5px; line-height: 1.1; margin-bottom: 12px; }
+  .banner p { color: #d3cdf7; margin-bottom: 26px; font-size: 18px; }
+  .banner .btn { background: #fff; color: var(--ink); }
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; padding: 44px 0 40px; color: var(--muted); font-size: 14px; }
+  footer span:hover { color: var(--ink); }
+
+  @media (max-width: 820px) {
+    .hero { grid-template-columns: 1fr; }
+    .nav ul { display: none; }
+    #s-hero { padding-top: 110px; }
+  }
+
+  /* =====================================================
+     Kontrolpanelet (almindelig HTML uden for canvas)
+     ===================================================== */
+  #hud { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 10; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+    padding: 8px; border-radius: 16px; background: rgba(15,14,35,.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.18); color: #fff; font-size: 13px; max-width: calc(100vw - 20px); }
+  #hud button { font: inherit; color: #fff; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.22); border-radius: 10px; padding: 8px 12px; cursor: pointer; }
+  #hud button:hover { background: rgba(255,255,255,.22); }
+  #hud button.on { background: #fff; color: #14122b; font-weight: 600; }
+  .seg { display: flex; gap: 4px; }
+  #holeCount { padding: 0 8px; color: #c9c6e6; font-variant-numeric: tabular-nums; }
+  #hud { bottom: calc(18px + env(safe-area-inset-bottom)); }
+  /* Smal skærm (mobil): mindre knapper, panelet fylder bredden og står midt på */
+  @media (max-width: 560px) {
+    #hud { gap: 6px; padding: 6px; bottom: calc(10px + env(safe-area-inset-bottom)); width: calc(100vw - 16px); font-size: 12.5px; }
+    #hud button { padding: 9px 10px; flex: 1 1 auto; }
+    .seg { flex: 1 1 100%; }
+    .seg button { flex: 1; }
+    #holeCount { flex: 1 1 100%; text-align: center; padding: 0; }
+    #tune { left: 8px; right: 8px; width: auto; }
+    #tune input[type=range] { height: 26px; }
+    #hint { top: 118px; font-size: 12px; }
+    #info { top: 72px; }
+    #pilltext { display: none; }
+  }
+  @media (hover: none) { #hud button:hover, #tune button:hover { background: rgba(255,255,255,.1); } #hud button.on:hover { background: #fff; } }
+  #hint { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 9; padding: 7px 14px; border-radius: 99px; background: rgba(15,14,35,.7); color: #fff; font-size: 13px; pointer-events: none; transition: opacity .6s; white-space: nowrap; }
+  #hint.gone { opacity: 0; }
+
+  #info { position: fixed; top: 74px; left: 12px; z-index: 11; max-width: min(380px, calc(100vw - 24px)); color: #eef0ff; font-family: system-ui, sans-serif; }
+  #pill { display: flex; align-items: center; gap: 8px; font: inherit; font-size: 13px; color: #fff; padding: 7px 13px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(10,12,30,.75); cursor: pointer; }
+  #dot { width: 10px; height: 10px; border-radius: 50%; background: #f0b429; }
+  #dot.on { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+  #infobody { margin-top: 8px; padding: 14px; border-radius: 14px; background: rgba(10,12,30,.9); border: 1px solid rgba(255,255,255,.15); font-size: 13px; line-height: 1.5; max-height: calc(100vh - 140px); overflow-y: auto; }
+  #infobody[hidden] { display: none; }
+  #infobody code { background: rgba(255,255,255,.12); padding: 1px 6px; border-radius: 5px; font-size: 12px; }
+  #infobody p { margin: 0 0 8px; }
+  body.plain #info { top: auto; bottom: 12px; }
+  body.plain .sec, body.plain .nav { width: 100%; }
+  body.plain .sec *, body.plain .nav * { cursor: auto; }
+</style>
+</head>
+<body>
+
+<!-- Hele hjemmesiden ligger i canvas. Med HTML-in-canvas tegnes den af WebGL, og en shader skyder hullerne. -->
+<canvas id="gl" content="drawable" layoutsubtree>
+
+  <header class="nav" drawable id="nav">
+    <div class="wrap">
+      <div class="logo">dovenskab<b>™</b></div>
+      <ul><li data-go="s-features">Funktioner</li><li data-go="s-numbers">Tal</li><li data-go="s-pricing">Priser</li></ul>
+      <button class="btn" data-silly>Prøv gratis</button>
+    </div>
+  </header>
+
+  <section class="sec" drawable id="s-hero">
+    <div class="wrap hero">
+      <div>
+        <span class="eyebrow">✨ Nyt: Dovenskab 4.0</span>
+        <h1>Den første app, der <span class="grad">ingenting</span> gør.</h1>
+        <p class="lead">Til dig, der vil mere ved at lave mindre. Dovenskab™ udsætter, udskyder og udsætter igen. Helt automatisk.</p>
+        <div class="row">
+          <button class="btn" data-silly>Kom i gang i morgen</button>
+          <button class="btn ghost" data-go="s-features">Se hvordan</button>
+        </div>
+        <p class="trust">★★★★★ Elsket af 3 mennesker (to af dem er i familie)</p>
+      </div>
+      <div class="mock">
+        <div class="mock-head"><i></i><i></i><i></i></div>
+        <div class="mock-body">
+          <div class="stat"><b>0 %</b><span>Produktivitet denne uge</span></div>
+          <div class="bars"><i style="height:8%"></i><i style="height:5%"></i><i style="height:12%"></i><i style="height:4%"></i><i style="height:9%"></i><i style="height:3%"></i><i style="height:6%"></i></div>
+          <span class="ok">✓ Intet gjort i dag. Flot!</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" drawable id="s-features">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">Funktioner</span>
+        <h2>Alt, hvad du ikke har brug for</h2>
+        <p>Seks gennemtænkte funktioner, der sørger for, at du aldrig kommer for langt.</p>
+      </div>
+      <div class="grid">
+        <div class="card"><div class="ico" style="background:#ece8ff">⏳</div><h3>Auto-udsættelse™</h3><p>Udsætter dine opgaver, før de når at blive stressende.</p></div>
+        <div class="card"><div class="ico" style="background:#ffe3f0">🤖</div><h3>AI-Siesta</h3><p>Vores AI lægger sig til at sove på dine vegne. Den er meget grundig.</p></div>
+        <div class="card"><div class="ico" style="background:#d9fbf0">🎧</div><h3>Møde-kamuflage</h3><p>Ser travl ud i videomøder med fuldt realistisk tastaturlyd.</p></div>
+        <div class="card"><div class="ico" style="background:#fff1d6">☕</div><h3>Kaffe-synk</h3><p>Måler din kaffe og foreslår mere kaffe. Mere kaffe.</p></div>
+        <div class="card"><div class="ico" style="background:#e1edff">🛡️</div><h3>Enterprise-pause</h3><p>SSO, SOC2 og en kollektiv middagslur for hele afdelingen.</p></div>
+        <div class="card"><div class="ico" style="background:#f1e3ff">📴</div><h3>Offline-tilstand</h3><p>Virker perfekt uden forbindelse. Og med.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" drawable id="s-numbers">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow" style="background:rgba(255,255,255,.12);color:#cfc4ff">Tal der taler</span>
+        <h2>Vi har tallene. Næsten.</h2>
+        <p>Målt over ét kvartal, hvor ingen gjorde noget.</p>
+      </div>
+      <div class="nums">
+        <div class="num"><b>99,9 %</b><span>Oppetid (vi laver jo ikke noget)</span></div>
+        <div class="num"><b>3</b><span>Aktive brugere</span></div>
+        <div class="num"><b>∞</b><span>Udskudte opgaver</span></div>
+        <div class="num"><b>0</b><span>Fejl. Fordi: se ovenfor</span></div>
+      </div>
+      <div class="quotes">
+        <div class="quote"><p>"Jeg har aldrig følt mig så produktiv ved ikke at være det."</p><div class="who"><i></i><div>Birgit Blomme<span>CEO, Ingen Ting ApS</span></div></div></div>
+        <div class="quote"><p>"Vi udskød vores egen lancering. Det var fantastisk."</p><div class="who"><i></i><div>Kaj Kvik<span>Grundlægger, Senere A/S</span></div></div></div>
+        <div class="quote"><p>"Min chef tror, jeg arbejder. Min chef er også kunde."</p><div class="who"><i></i><div>Lis Lunken<span>Teamleder, Pausen & Co.</span></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" drawable id="s-pricing">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">Priser</span>
+        <h2>Pris efter hvor lidt du gør</h2>
+        <p>Ingen binding. Det ville kræve, at nogen skrev under.</p>
+      </div>
+      <div class="plans">
+        <div class="plan"><h3>Snooze</h3><div class="price">0 kr<small> /md</small></div><ul><li>1 udskydelse om dagen</li><li>Kaffe-synk (let)</li><li>Support, når vi vågner</li></ul><button class="btn" data-silly>Vælg Snooze</button></div>
+        <div class="plan pop"><h3>Slumre ⭐ Mest populær</h3><div class="price">99 kr<small> /md</small></div><ul><li>Ubegrænset udsættelse</li><li>AI-Siesta</li><li>Møde-kamuflage</li></ul><button class="btn" data-silly>Vælg Slumre</button></div>
+        <div class="plan"><h3>Dvale</h3><div class="price">Ring<small> og få den ikke taget</small></div><ul><li>Alt i Slumre</li><li>Enterprise-pause</li><li>Egen sovesofa</li></ul><button class="btn" data-silly>Kontakt salg</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" drawable id="s-cta">
+    <div class="wrap">
+      <div class="banner">
+        <h2>Klar til at gøre <span style="color:#ffb3d6">mindre</span>?</h2>
+        <p>Slut dig til de tre andre. Der er altid plads. Og en pude.</p>
+        <button class="btn" data-silly>Begynd at slappe af</button>
+      </div>
+      <footer><span>© 2026 Dovenskab™. Alle rettigheder udskudt.</span><span>Vilkår</span><span>Privatliv</span><span>Kontakt (måske)</span></footer>
+    </div>
+  </section>
+
+</canvas>
+
+<div id="plain"></div>
+
+<div id="hint">Klik for at skyde · Scroll for at bladre</div>
+
+<div id="hud">
+  <div class="seg"><button data-style="0" class="on">Glasskud</button><button data-style="1">Smeltende</button></div>
+  <button id="healBtn" class="on">Heling: til</button>
+  <button id="tuneBtn">Justér</button>
+  <button id="soundBtn" class="on">Lyd: til</button>
+  <button id="clearBtn">Ryd huller</button>
+  <span id="holeCount">Huller: 0</span>
+</div>
+
+<div id="tune" hidden></div>
+
+<div id="info">
+  <button id="pill"><span id="dot"></span><span id="pilltext">Tjekker…</span><span>▾</span></button>
+  <div id="infobody" hidden></div>
+</div>
+
+<script>
+/* =====================================================
+   Opsætning
+   ===================================================== */
+const $ = id => document.getElementById(id);
+const canvas = $('gl');
+const plainHost = $('plain');
+const navEl = $('nav');
+const sections = [...document.querySelectorAll('.sec')];
+const drawables = [navEl, ...sections];
+
+function detectSupport() {
+  const c = document.createElement('canvas');
+  const proto = (window.WebGL2RenderingContext && WebGL2RenderingContext.prototype) || {};
+  return typeof c.requestPaint === 'function' && ('texElementSubImage2D' in proto || 'texElementImage2D' in proto);
+}
+const hasHtmlInCanvas = detectSupport();
+let supported = hasHtmlInCanvas;
+let mode = supported ? 'canvas' : 'plain';
+let lastError = '';
+
+const gl = canvas.getContext('webgl2', { alpha: false });
+if (!gl) supported = false;
+if (!supported) mode = 'plain';
+// Mister grafikkortet WebGL-forbindelsen (fx efter en meget lang tegning), vises den almindelige side i stedet for en blank
+canvas.addEventListener('webglcontextlost', () => {
+  lastError = 'Grafikkortet mistede forbindelsen til WebGL (konteksten gik tabt), måske fordi en tegning tog for lang tid. Genindlæs siden. Hjælper det ikke, så genstart browseren (Chrome kan blokere WebGL et stykke tid efter et tab).';
+  setMode('plain');
+});
+
+/* =====================================================
+   Shaders
+   ===================================================== */
+const QUAD_VERT = `
+  attribute vec2 aPos;
+  uniform vec4 uRect;      // placering i CSS-pixels
+  uniform vec2 uCanvas;    // canvas-størrelse i CSS-pixels
+  varying vec2 vUv;
+  void main() {
+    vUv = aPos;
+    vec2 px = uRect.xy + aPos * uRect.zw;
+    gl_Position = vec4(px.x / uCanvas.x * 2.0 - 1.0, 1.0 - px.y / uCanvas.y * 2.0, 0.0, 1.0);
+  }
+`;
+// Trin 1: en del af hjemmesiden (HTML som tekstur) tegnes ind i et skjult billede
+const QUAD_FRAG = `
+  precision mediump float;
+  varying vec2 vUv;
+  uniform sampler2D uTex;
+  void main() {
+    vec4 t = texture2D(uTex, vec2(vUv.x, 1.0 - vUv.y));
+    gl_FragColor = vec4(min(t.rgb, vec3(t.a)), t.a);
+  }
+`;
+const COMP_VERT = `
+  attribute vec2 aPos;
+  void main() { gl_Position = vec4(aPos * 2.0 - 1.0, 0.0, 1.0); }
+`;
+// Trin 2: det skjulte billede vises på skærmen, og hullerne skæres ud af det
+const COMP_FRAG = `
+  precision highp float;
+  uniform sampler2D uScene;
+  uniform vec2  uRes;
+  uniform float uDpr, uTime, uShake, uStyle, uShatter, uReachK, uSmokeK, uCrackK, uQ;
+  uniform int   uCount;
+  uniform vec4  uHoles[40];     // x, y (CSS-pixels), radius, alder i sekunder
+  uniform float uSeed[40];      // fast tilfaeldigt tal pr. hul (saa moenstret ikke skifter, naar man scroller)
+  uniform float uBaked[40];     // 1 = hullet ligger allerede i skadeskortet, saa kun roeg og brag regnes her
+                                // over 1,5 = delvist bagt: i kortet over sidens y = vaerdi - 2, levende under
+                                // negativ = simpelt hul uden revner (for mange store levende huller), ellers samme betydning
+  uniform sampler2D uMap0, uMap1, uMap2, uMap3;   // skadeskortet
+  uniform float uMapOn, uMapScale, uScroll;
+  uniform vec2  uMapSize;
+
+  const float PI = 3.14159265, TAU = 6.2831853;
+  const vec2 LIGHT = vec2(-0.7071, -0.7071);   // lyset kommer oppefra til venstre
+
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+  vec3 scene(vec2 pc) {         // pc = CSS-pixels, y nedad
+    vec2 uv = vec2(pc.x, uRes.y / uDpr - pc.y) * uDpr / uRes;
+    return texture2D(uScene, clamp(uv, 0.001, 0.999)).rgb;
+  }
+
+  float vnoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+
+  // Det glitchede, omvendte og forstoerrede billede af selve siden, som man ser gennem et hul
+  vec3 glitch(vec2 p, vec2 toC, float depth) {
+    vec2 c = p - toC;
+    float slice = floor(p.y / 12.0);
+    float jit = hash(vec2(slice, floor(uTime * 9.0))) - 0.5;
+    vec2 q = c + toC * 0.5 + vec2(jit * 46.0 * (1.0 - 0.6 * depth), 0.0);
+    vec3 g = vec3(scene(q + vec2(7.0, 0.0)).r, scene(q).g, scene(q - vec2(7.0, 0.0)).b);
+    g = 1.0 - g;
+    g = g.bgr * vec3(0.75, 0.9, 1.3);
+    g *= mix(0.2, 1.0, smoothstep(0.0, 0.6, depth));
+    g += 0.05 * sin(p.y * 1.6 + uTime * 12.0);
+    return g;
+  }
+
+  // Doed LCD-skaerm: sort med farvede lodrette striber der blinker
+  vec3 lcdCol(vec2 p) { return 0.5 + 0.5 * cos(TAU * (floor(p.x / 3.0) / 7.0 + vec3(0.0, 0.33, 0.67))); }
+  vec3 voidCol(vec2 p) {
+    float on = step(0.62, hash(vec2(floor(p.x / 3.0), floor(uTime * 6.0))));
+    return vec3(0.02, 0.02, 0.045) + lcdCol(p) * 0.22 * on;
+  }
+
+  // Vinklen paa hovedrevne nr. k (N revner i alt)
+  float crackAng(float k, float N, float seed) {
+    return (k + 0.2 + 0.6 * hash(vec2(mod(k, N), seed * 31.0))) / N * TAU - PI;
+  }
+
+  // Revner der straaler ud fra midten. Hver revne er en takket linje af korte lige stykker med knaek.
+  // Returnerer (kerne, halo, lysbrydning): kernen er den lyse revne, halo den moerke kant,
+  // lysbrydning er positiv paa den side af revnen, der vender mod lyset, og negativ paa den anden.
+  vec3 radial(float a, float d, float reach, float seed, float N, float lenLo, float lenHi, float w0) {
+    float k0 = floor((a + PI) / TAU * N);
+    vec3 res = vec3(0.0);
+    for (int j = -1; j <= 1; j++) {
+      float k = k0 + float(j);
+      float kk = mod(k, N);
+      float ang = crackAng(k, N, seed);
+      float da = a - ang;
+      da -= TAU * floor((da + PI) / TAU);
+      float sg = d / 22.0, si = floor(sg);
+      float o = mix(hash(vec2(si, kk + seed * 17.0)), hash(vec2(si + 1.0, kk + seed * 17.0)), fract(sg)) - 0.5;
+      float sp = da * d + o * (1.5 + d * 0.06);         // afstand vinkelret paa revnen, i pixels, med fortegn
+      float len = reach * mix(lenLo, lenHi, hash(vec2(kk, seed * 57.0)));
+      float live = step(d, len);
+      float w = w0 * (1.0 - 0.75 * clamp(d / len, 0.0, 1.0));   // revnen bliver tyndere ud mod spidsen
+      float ap = abs(sp);
+      res.x = max(res.x, (1.0 - smoothstep(w, w + 0.9, ap)) * live);
+      res.y = max(res.y, (1.0 - smoothstep(w + 1.0, w + 2.6, ap)) * live);
+      float side = sign(sp) * dot(vec2(-sin(ang), cos(ang)), LIGHT) * (1.0 - smoothstep(w, w + 2.4, ap)) * live;
+      if (abs(side) > abs(res.z)) res.z = side;
+    }
+    return res;
+  }
+
+  // Glasskaar over hele skaermen (til naar siden knuses): naermeste skaar, dets midte og afstanden til kanten
+  vec2 shardCell(vec2 p, out vec2 center, out float edge) {
+    const float cs = 110.0;
+    vec2 g = floor(p / cs);
+    float f1 = 1e5, f2 = 1e5;
+    vec2 id = vec2(0.0);
+    center = vec2(0.0);
+    for (int j = -1; j <= 1; j++) {
+      for (int i = -1; i <= 1; i++) {
+        vec2 c = g + vec2(float(i), float(j));
+        vec2 pt = (c + 0.15 + 0.7 * vec2(hash(c + 3.1), hash(c + 7.7))) * cs;
+        float dd = length(p - pt);
+        if (dd < f1) { f2 = f1; f1 = dd; id = c; center = pt; }
+        else if (dd < f2) { f2 = dd; }
+      }
+    }
+    edge = (f2 - f1) * 0.5;
+    return id;
+  }
+
+  void main() {
+    vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uDpr;
+    p += (vec2(hash(vec2(uTime, 1.0)), hash(vec2(uTime, 2.0))) - 0.5) * uShake * 18.0;   // rystelse
+
+    vec2 disp = vec2(0.0), toC = vec2(0.0);
+    float inside = 0.0, depth = 0.0, flash = 0.0, eMin = 1e4, heat = 0.0, rim = 0.0;
+    float core = 0.0, halo = 0.0, crush = 0.0, tone = 0.0, smoke = 0.0, bleed = 0.0, specAcc = 0.0;
+    float refr = 0.0, soot = 0.0, edgeG = 0.0, debris = 0.0, wallLit = 0.0;
+
+    // Skadeskortet: alle faerdige huller paa en gang, med et opslag pr. tekstur
+    if (uMapOn > 0.5 && uStyle < 0.5) {
+      vec2 mp = (p + vec2(0.0, uScroll)) * uMapScale / uMapSize;
+      vec4 m0 = texture2D(uMap0, mp), m1 = texture2D(uMap1, mp), m2 = texture2D(uMap2, mp), m3 = texture2D(uMap3, mp);
+      vec4 s0 = (m0 * 255.0 - 128.0) / 127.0;
+      disp = s0.xy * 40.0; tone = s0.z; refr = s0.w;
+      inside = m1.x; depth = m1.y; core = m1.z; halo = m1.w;
+      crush = m2.x; bleed = m2.y; soot = m2.z; edgeG = m2.w;
+      rim = m3.w;
+      vec2 md = (m3.xy * 255.0 - 128.0) / 127.0;
+      if (dot(md, md) > 0.01) {
+        md = normalize(md);
+        toC = md * 30.0;
+        wallLit = dot(md, -LIGHT);
+        specAcc = core * pow(0.5 + 0.5 * cos(2.0 * atan(md.y, md.x) + m3.z * TAU - uTime), 8.0);
+      }
+    }
+
+    for (int i = 0; i < 40; i++) {
+      if (i >= uCount) break;
+      vec4 h = uHoles[i];
+      float r = h.z;
+      if (r < 0.5) continue;
+      vec2 dv = p - h.xy;
+      float d = length(dv);
+      vec2 dir = dv / max(d, 0.001);
+      float age = h.w;
+      float seed = abs(uSeed[i]);
+      bool smokeOn = uSeed[i] >= 0.0 && uSmokeK > 0.0;   // negativt tal = ingen roeg for dette hul (for meget roeg paa een gang)
+
+      if (uStyle < 0.5) {
+        // ---------- Realistisk skud i glas ----------
+        // Stoedboelge der loeber ud over hele skaermen (kun det foerste halve sekund)
+        if (age < 0.6) {
+          float qq = (d - age * 1100.0) / 26.0;
+          disp += dir * exp(-qq * qq) * exp(-age * 7.0) * 9.0;
+        }
+        float reach = r * 3.0 * uReachK;
+        // HURTIGT: pixels langt fra hullet springer resten over. Det er den vigtigste optimering.
+        float crBound = max(reach * 1.1, r * 1.6);
+        float bk = uBaked[i];
+        bool baked = bk > 0.5 && bk < 1.5;   // krater og revner ligger i skadeskortet
+        // Simpelt hul: kun selve krateret (billigt). Revnerne kommer, naar hullet er bagt ind i kortet.
+        bool simple = bk < -0.5;
+        if (simple) crBound = r * 0.7 + 4.0;
+        // Hullet bages i strimler over flere frames: over linjen (sidens y = |bk| - 2) ligger det allerede i kortet
+        bool cutOff = abs(bk) > 1.5 && p.y + uScroll < abs(bk) - 2.0;
+        float bound = age < 0.5 ? max(baked ? 0.0 : crBound, r * 2.0) : (baked ? 0.0 : crBound);
+        if (age < 3.2 && smokeOn) bound = max(bound, 1.8 * r * (0.8 + 1.8 * age) + age * 50.0 + 20.0);
+        if (age < 0.45) bound = max(bound, age * 950.0 + 20.0);
+        if (d > bound) continue;
+
+        float a = atan(dv.y, dv.x);
+
+        // Glassplinter, der flyver ud mod en i det foerste oejeblik (med bevaegelsesslor)
+        if (age < 0.45) {
+          float kb = floor((a + PI) / TAU * 40.0);
+          float pa = (kb + 0.5) / 40.0 * TAU - PI;
+          vec2 pd = vec2(cos(pa), sin(pa));
+          float dist = age * (350.0 + 600.0 * hash(vec2(kb, seed * 3.0)));
+          float t = clamp(dot(dv, pd), dist - 16.0, dist);
+          float dd = length(dv - pd * t);
+          debris = max(debris, (1.0 - smoothstep(0.6, 2.2, dd)) * (1.0 - age / 0.45) * step(0.35, hash(vec2(kb, seed * 9.0))));
+        }
+
+        // Krudtroeg: tynde, slyngede roegtraade (stoejen forvraenges af sig selv), der stiger og driver
+        if (age < 3.2 && smokeOn) {
+          vec2 q = dv * 0.035 + seed * 10.0 + vec2(0.0, age * 0.6);
+          float wv = vnoise(q * 0.6 + age * 0.3);
+          float n = vnoise(q + wv * 2.2);
+          if (uQ > 0.5) n = n * 0.65 + vnoise(q * 2.7 + wv) * 0.35;
+          for (int s = 0; s < 3; s++) {
+            if (uQ < 0.5 && s == 1) continue;                // let kvalitet: to roeglag i stedet for tre
+            float fs = float(s);
+            vec2 pc = vec2((fs - 1.0) * 14.0 * age, -age * (18.0 + fs * 12.0));
+            float pr = r * (0.8 + age * (1.0 + 0.4 * fs));
+            float dd = length(dv - pc) / pr;
+            smoke = max(smoke, exp(-dd * dd * 1.6) * (1.0 - age / 3.2) * (0.2 + n * 0.95) * 0.42 * uSmokeK);
+          }
+        }
+
+        if (d < crBound && !baked && !cutOff) {
+          // Krateret: takket stjerne med skarpe glassplinter (lineaer interpolation giver spidse hjoerner)
+          float ab = (a + PI) * 3.5;
+          float ai = floor(ab);
+          float bt = mix(hash(vec2(mod(ai, 22.0), seed * 13.0)), hash(vec2(mod(ai + 1.0, 22.0), seed * 13.0)), fract(ab));
+          float spike = pow(0.5 + 0.5 * cos(a * 7.0 + seed * 20.0), 14.0) * 0.55;
+          float rc = r * 0.30 * (0.7 + 0.65 * bt) * (1.0 + spike) + 0.5 * sin(a * 9.0 + seed * 4.0);
+          float e = d - rc;
+          float m = 1.0 - smoothstep(-0.8, 0.8, e);
+          if (m > inside) { inside = m; depth = clamp(-e / (rc + 0.001), 0.0, 1.0); toC = dv; wallLit = dot(dir, -LIGHT); }
+          rim = max(rim, 1.0 - smoothstep(0.0, 2.0, abs(e)));
+          // Glassets snitflade er groenlig: en tynd groen-blaa kant lige ved hullet
+          edgeG = max(edgeG, (1.0 - smoothstep(0.0, 2.2, e)) * step(-0.6, e) * (0.45 + 0.55 * max(dot(dir, -LIGHT), 0.0)));
+          if (simple) { flash = max(flash, exp(-age * 12.0) * (1.0 - smoothstep(0.0, r * 2.0, d))); continue; }
+
+          // Hvilket glasskaar (mellem to hovedrevner) ligger pixlen i?
+          const float N = 13.0;
+          float u = (a + PI) / TAU * N;
+          float k0 = floor(u);
+          float k = (u - k0) >= 0.2 + 0.6 * hash(vec2(mod(k0, N), seed * 31.0)) ? k0 : k0 - 1.0;
+          float sid = hash(vec2(mod(k, N), seed * 77.0));
+
+          // Beskadiget LCD omkring krateret: blaek der er loebet ud
+          float bn = vnoise(dv * 0.06 + seed * 10.0);
+          float bleedR = min(rc * (1.9 + 1.7 * bn + 0.8 * sid), r * 1.55);   // holdes inden for det tegnede omraade
+          bleed = max(bleed, (1.0 - smoothstep(rc, bleedR, d)) * step(0.0, e));
+
+          // Krudtslam: svag, plettet sod lige omkring hullet
+          float sn = vnoise(dv * 0.09 + seed * 7.0);
+          soot = max(soot, (1.0 - smoothstep(rc, rc * (2.2 + 0.8 * sn), d)) * step(0.0, e) * (0.4 + 0.6 * sn)
+                           + step(0.94, hash(floor(dv * 0.6) + seed)) * (1.0 - smoothstep(rc, rc * 2.5, d)) * 0.5);
+
+          // Kegle af knust, frostet glas lige uden for krateret, med radiale striber
+          float crushR = rc * (1.35 + 0.9 * sid);
+          float grain = 0.55 + 0.45 * hash(floor(dv * 1.5));
+          float streak = 0.65 + 0.35 * hash(vec2(floor(a * 40.0), seed));
+          crush = max(crush, (1.0 - smoothstep(rc, crushR, d)) * step(0.0, e) * grain * streak);
+
+          float live = step(rc, d);
+          // Hovedrevner og fine grene
+          vec3 big = radial(a, d, reach, seed, N, 0.35, 1.0, 1.0 * uCrackK);
+          vec3 small = uQ > 0.5 ? radial(a, d, reach, seed + 3.0, 29.0, 0.12, 0.5, 0.7 * uCrackK) : vec3(0.0);   // fine grene kun ved fuld kvalitet
+
+          // Ringrevner (edderkoppespind): lige korder mellem to nabo-hovedrevner, som i rigtigt glas.
+          // Pixlens ring-nummer (hvor mange korder den ligger udenfor) bestemmer, hvilket skaar den hoerer til.
+          float angA = crackAng(k, N, seed), angB = crackAng(k + 1.0, N, seed);
+          vec2 dA = vec2(cos(angA), sin(angA)), dB = vec2(cos(angB), sin(angB));
+          vec2 ring = vec2(0.0);
+          float ringIdx = 0.0;
+          for (int mm = 1; mm <= 3; mm++) {
+            float fm = float(mm);
+            float Ra = reach * (0.14 + 0.2 * fm) * (0.8 + 0.4 * hash(vec2(mod(k, N), fm * 7.0 + seed)));
+            float Rb = reach * (0.14 + 0.2 * fm) * (0.8 + 0.4 * hash(vec2(mod(k + 1.0, N), fm * 7.0 + seed)));
+            vec2 PA = dA * Ra, PB = dB * Rb, ba = PB - PA, pa = dv - PA;
+            float hh = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+            float ds = length(pa - ba * hh);
+            float on = step(0.4, hash(vec2(mod(k, N) + fm * 3.1, seed * 5.0)));
+            ring = max(ring, vec2(1.0 - smoothstep(0.5 * uCrackK, 0.5 * uCrackK + 0.9, ds), 1.0 - smoothstep(1.4, 2.8, ds)) * on);
+            ringIdx += step(0.0, ba.x * pa.y - ba.y * pa.x);
+          }
+
+          float cl = max(max(big.x, small.x * 0.8), ring.x * 0.75) * live;
+          core = max(core, cl);
+          halo = max(halo, max(max(big.y, small.y * 0.8), ring.y * 0.75) * live);
+          if (abs(big.z) * live > abs(refr)) refr = big.z * live;
+          // Lysglimt der vandrer rundt i revnerne som et lysspil
+          specAcc = max(specAcc, cl * pow(0.5 + 0.5 * cos(2.0 * (a - uTime * 0.5 + seed * 6.0)), 8.0));
+
+          // Hvert skaar haelder lidt: det forskydes og fanger lyset efter, hvordan det vender
+          vec2 cell = vec2(mod(k, N), ringIdx);
+          float fall = pow(1.0 - clamp(d / reach, 0.0, 1.0), 1.5) * live;
+          vec2 tilt = vec2(hash(cell + seed), hash(cell.yx + seed * 3.7)) - 0.5;
+          disp += tilt * 8.0 * fall;
+          tone += dot(tilt, LIGHT) * 0.32 * fall + (hash(cell + 5.0 + seed) - 0.5) * 0.05 * fall;
+        }
+      } else {
+        // ---------- Smeltende ----------
+        if (d > r * 6.0 + 90.0) continue;
+        float a = atan(dv.y, dv.x);
+        float wob = r * (1.0 + 0.14 * sin(a * 3.0 + age * 2.0 + seed * 6.0) + 0.08 * sin(a * 5.0 - age * 3.0) + 0.04 * sin(a * 9.0 + age * 5.0));
+        float e = d - wob;
+        float m = 1.0 - smoothstep(-2.5, 2.5, e);
+        disp += dir * r * 0.38 * exp(-max(e, 0.0) / (r * 0.45 + 12.0));
+        if (m > inside) { inside = m; depth = clamp(-e / (r * 0.8), 0.0, 1.0); toC = dv; }
+        if (e < eMin) { eMin = e; heat = exp(-age * 0.35); }
+      }
+      flash = max(flash, exp(-age * 12.0) * (1.0 - smoothstep(0.0, r * 2.0, d)));
+    }
+
+    // Hele siden knuses efterhaanden: glasskaar over hele skaermen
+    float drop = 0.0;
+    if (uStyle < 0.5 && uShatter > 0.02) {
+      vec2 sc; float se;
+      vec2 id = shardCell(p, sc, se);
+      vec2 off = vec2(hash(id + 1.3), hash(id + 9.1)) - 0.5;
+      float sh = uShatter;
+      // Hvert skaar begynder at falde paa sit eget tidspunkt: det tipper, glider nedad og moerknes til tom skaerm
+      float th = 0.72 + 0.28 * hash(id + 4.4);
+      float f = clamp((sh - th) / 0.10, 0.0, 1.0) * step(0.72, sh);
+      float ff = f * f;
+      float ang = off.x * 0.25 * sh * sh + off.x * 1.4 * ff;
+      vec2 rp = p - sc;
+      vec2 rotp = vec2(cos(ang) * rp.x - sin(ang) * rp.y, sin(ang) * rp.x + cos(ang) * rp.y) + sc;
+      disp += (rotp - p) + off * 26.0 * sh * sh + vec2(off.x * 40.0 * f, -ff * 160.0);
+      tone += dot(off, LIGHT) * 0.4 * sh - 0.25 * ff;
+      float vis = step(hash(id + 8.8), sh * 1.5);
+      core = max(core, (1.0 - smoothstep(0.5, 1.4, se)) * vis * 0.85);
+      halo = max(halo, (1.0 - smoothstep(1.3, 2.8, se)) * vis);
+      drop = smoothstep(0.35, 1.0, f);
+    }
+
+    vec3 col = scene(p + disp);
+
+    if (uStyle < 0.5) {
+      // Regnbuekanter: farverne spaltes lidt langs revnerne (springes over ved lav kvalitet)
+      float cn = max(core, halo);
+      if (cn > 0.0 && uQ > 0.5) {
+        col.r = scene(p + disp + vec2(2.2, 0.6) * cn).r;
+        col.b = scene(p + disp - vec2(2.2, 0.6) * cn).b;
+      }
+      col = mix(col, voidCol(p), drop);                                  // skaar der er faldet ud
+      col *= 1.0 + tone;                                                 // skaarene fanger lyset forskelligt
+      // Blaek-sprosset skaerm med farvede striber i kanten
+      col = mix(col, voidCol(p), pow(bleed, 1.3) * 0.85);
+      col += lcdCol(p) * bleed * (1.0 - bleed) * 1.2 * 0.3 * step(0.45, hash(vec2(floor(p.x / 3.0), 3.0)));
+      col *= 1.0 - 0.32 * clamp(soot, 0.0, 1.0) * vec3(1.0, 1.05, 1.15);     // sod (lidt varm)
+      col *= 1.0 - 0.30 * halo;                                          // moerk kant langs revnerne
+      col += refr * 0.22;                                                // revnens lyse og moerke side
+      col = mix(col, vec3(0.97, 0.98, 1.0), core * 0.9);                 // selve revnen: lys som knust glas
+      col += vec3(1.0) * specAcc * 0.7;                                  // vandrende lysglimt
+      col += vec3(1.0) * core * step(0.985, hash(floor(p * 0.7) + floor(uTime * 8.0)));   // glitrende gnister
+      col = mix(col, vec3(0.93, 0.95, 1.0), crush * 0.8);                // frostet knust zone
+      if (inside > 0.0) {
+        vec3 hole = mix(vec3(0.012, 0.014, 0.025), glitch(p, toC, depth), 0.07);
+        // Hullets indervaeg: glassets tykkelse ses som et groenligt baand, lyst paa siden der vender mod lyset
+        float wall = 1.0 - smoothstep(0.0, 0.16, depth);
+        hole = mix(hole, vec3(0.30, 0.52, 0.48) * (0.25 + 0.9 * max(wallLit, 0.0)), wall * 0.85);
+        hole *= 0.5 + 0.5 * smoothstep(0.0, 0.55, depth) + wall * 0.5;   // dybt og moerkt i midten
+        col = mix(col, hole, inside);
+      }
+      col = mix(col, vec3(0.55, 0.86, 0.80), edgeG * 0.55);              // groen glaskant
+      col *= 1.0 - 0.35 * rim;                                           // skarp, moerk brudkant
+      col += vec3(1.0, 0.95, 0.75) * flash * 0.8;                        // mundingsglimt
+      col += vec3(0.9, 0.95, 1.0) * debris * 0.9;                        // flyvende glassplinter
+      col = mix(col, vec3(0.62, 0.63, 0.67), min(smoke, 0.9));           // krudtroeg
+    } else {
+      if (inside > 0.0) col = mix(col, glitch(p, toC, depth), inside);
+      float line = 1.0 - smoothstep(0.0, 2.5, abs(eMin));
+      float shade = exp(-max(eMin, 0.0) / 14.0) * step(0.0, eMin);
+      col *= 1.0 - 0.28 * shade;
+      col += vec3(0.85, 0.9, 1.0) * line * 0.55;
+      col += vec3(1.0, 0.92, 0.65) * flash * 0.9;
+    }
+    col += vec3(1.0, 0.95, 0.8) * uShake * 0.10;                         // hele skaermen blinker ved skud
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+/* Skadeskortet: et skjult billede af hele siden (i sidens koordinater), hvor faerdige huller
+   tegnes EN gang. Hver frame laeser composit-shaderen bare kortet, saa prisen er den samme
+   for 5 og 500 huller. Kun de friske huller (stoedboelge, splinter, roeg) regnes levende.
+   Hver pixel gemmer 16 tal fordelt paa 4 teksturer, som skrives paa en gang (WebGL2: flere udgange). */
+const BAKE_VERT = `#version 300 es
+  in vec2 aPos;
+  void main() { gl_Position = vec4(aPos * 2.0 - 1.0, 0.0, 1.0); }
+`;
+const BAKE_FRAG = `#version 300 es
+  precision highp float;
+  uniform float uScale, uReachK, uCrackK;
+  uniform int   uCount;
+  uniform vec4  uHoles[32];     // x, y (sidens CSS-pixels), radius, fast tilfaeldigt tal
+  layout(location = 0) out vec4 o0;
+  layout(location = 1) out vec4 o1;
+  layout(location = 2) out vec4 o2;
+  layout(location = 3) out vec4 o3;
+
+  const float PI = 3.14159265, TAU = 6.2831853;
+  const vec2 LIGHT = vec2(-0.7071, -0.7071);
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float vnoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+  float crackAng(float k, float N, float seed) {
+    return (k + 0.2 + 0.6 * hash(vec2(mod(k, N), seed * 31.0))) / N * TAU - PI;
+  }
+  vec3 radial(float a, float d, float reach, float seed, float N, float lenLo, float lenHi, float w0) {
+    float k0 = floor((a + PI) / TAU * N);
+    vec3 res = vec3(0.0);
+    for (int j = -1; j <= 1; j++) {
+      float k = k0 + float(j);
+      float kk = mod(k, N);
+      float ang = crackAng(k, N, seed);
+      float da = a - ang;
+      da -= TAU * floor((da + PI) / TAU);
+      float sg = d / 22.0, si = floor(sg);
+      float o = mix(hash(vec2(si, kk + seed * 17.0)), hash(vec2(si + 1.0, kk + seed * 17.0)), fract(sg)) - 0.5;
+      float sp = da * d + o * (1.5 + d * 0.06);
+      float len = reach * mix(lenLo, lenHi, hash(vec2(kk, seed * 57.0)));
+      float live = step(d, len);
+      float w = w0 * (1.0 - 0.75 * clamp(d / len, 0.0, 1.0));
+      float ap = abs(sp);
+      res.x = max(res.x, (1.0 - smoothstep(w, w + 0.9, ap)) * live);
+      res.y = max(res.y, (1.0 - smoothstep(w + 1.0, w + 2.6, ap)) * live);
+      float side = sign(sp) * dot(vec2(-sin(ang), cos(ang)), LIGHT) * (1.0 - smoothstep(w, w + 2.4, ap)) * live;
+      if (abs(side) > abs(res.z)) res.z = side;
+    }
+    return res;
+  }
+  // Tal mellem -1 og 1 gemmes i en byte, saa 0 bliver praecis 0 igen
+  float enc(float s) { return (clamp(s, -1.0, 1.0) * 127.0 + 128.0) / 255.0; }
+
+  void main() {
+    vec2 p = gl_FragCoord.xy / uScale;
+    vec2 disp = vec2(0.0);
+    float inside = 0.0, depth = 0.0, rim = 0.0, edgeG = 0.0, core = 0.0, halo = 0.0, refr = 0.0;
+    float crush = 0.0, bleed = 0.0, soot = 0.0, tone = 0.0, best = 0.0, bphi = 0.0;
+    vec2 bdir = vec2(0.0);
+
+    for (int i = 0; i < 32; i++) {
+      if (i >= uCount) break;
+      vec4 h = uHoles[i];
+      float r = h.z;
+      if (r < 0.5) continue;
+      vec2 dv = p - h.xy;
+      float d = length(dv);
+      float reach = r * 3.0 * uReachK;
+      float crBound = max(reach * 1.1, r * 1.6);
+      if (d > crBound) continue;
+      float seed = h.w;
+      vec2 dir = dv / max(d, 0.001);
+      float a = atan(dv.y, dv.x);
+
+      float ab = (a + PI) * 3.5;
+      float ai = floor(ab);
+      float bt = mix(hash(vec2(mod(ai, 22.0), seed * 13.0)), hash(vec2(mod(ai + 1.0, 22.0), seed * 13.0)), fract(ab));
+      float spike = pow(0.5 + 0.5 * cos(a * 7.0 + seed * 20.0), 14.0) * 0.55;
+      float rc = r * 0.30 * (0.7 + 0.65 * bt) * (1.0 + spike) + 0.5 * sin(a * 9.0 + seed * 4.0);
+      float e = d - rc;
+      float m = 1.0 - smoothstep(-0.8, 0.8, e);
+      if (m > inside) { inside = m; depth = clamp(-e / (rc + 0.001), 0.0, 1.0); }
+      rim = max(rim, 1.0 - smoothstep(0.0, 2.0, abs(e)));
+      edgeG = max(edgeG, (1.0 - smoothstep(0.0, 2.2, e)) * step(-0.6, e) * (0.45 + 0.55 * max(dot(dir, -LIGHT), 0.0)));
+
+      const float N = 13.0;
+      float u = (a + PI) / TAU * N;
+      float k0 = floor(u);
+      float k = (u - k0) >= 0.2 + 0.6 * hash(vec2(mod(k0, N), seed * 31.0)) ? k0 : k0 - 1.0;
+      float sid = hash(vec2(mod(k, N), seed * 77.0));
+
+      float bn = vnoise(dv * 0.06 + seed * 10.0);
+      float bleedR = min(rc * (1.9 + 1.7 * bn + 0.8 * sid), r * 1.55);
+      bleed = max(bleed, (1.0 - smoothstep(rc, bleedR, d)) * step(0.0, e));
+
+      float sn = vnoise(dv * 0.09 + seed * 7.0);
+      soot = max(soot, (1.0 - smoothstep(rc, rc * (2.2 + 0.8 * sn), d)) * step(0.0, e) * (0.4 + 0.6 * sn)
+                       + step(0.94, hash(floor(dv * 0.6) + seed)) * (1.0 - smoothstep(rc, rc * 2.5, d)) * 0.5);
+
+      float crushR = rc * (1.35 + 0.9 * sid);
+      float grain = 0.55 + 0.45 * hash(floor(dv * 1.5));
+      float streak = 0.65 + 0.35 * hash(vec2(floor(a * 40.0), seed));
+      crush = max(crush, (1.0 - smoothstep(rc, crushR, d)) * step(0.0, e) * grain * streak);
+
+      float live = step(rc, d);
+      vec3 big = radial(a, d, reach, seed, N, 0.35, 1.0, 1.0 * uCrackK);
+      vec3 small = radial(a, d, reach, seed + 3.0, 29.0, 0.12, 0.5, 0.7 * uCrackK);
+
+      float angA = crackAng(k, N, seed), angB = crackAng(k + 1.0, N, seed);
+      vec2 dA = vec2(cos(angA), sin(angA)), dB = vec2(cos(angB), sin(angB));
+      vec2 ring = vec2(0.0);
+      float ringIdx = 0.0;
+      for (int mm = 1; mm <= 3; mm++) {
+        float fm = float(mm);
+        float Ra = reach * (0.14 + 0.2 * fm) * (0.8 + 0.4 * hash(vec2(mod(k, N), fm * 7.0 + seed)));
+        float Rb = reach * (0.14 + 0.2 * fm) * (0.8 + 0.4 * hash(vec2(mod(k + 1.0, N), fm * 7.0 + seed)));
+        vec2 PA = dA * Ra, PB = dB * Rb, ba = PB - PA, pa = dv - PA;
+        float hh = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+        float ds = length(pa - ba * hh);
+        float on = step(0.4, hash(vec2(mod(k, N) + fm * 3.1, seed * 5.0)));
+        ring = max(ring, vec2(1.0 - smoothstep(0.5 * uCrackK, 0.5 * uCrackK + 0.9, ds), 1.0 - smoothstep(1.4, 2.8, ds)) * on);
+        ringIdx += step(0.0, ba.x * pa.y - ba.y * pa.x);
+      }
+
+      float cl = max(max(big.x, small.x * 0.8), ring.x * 0.75) * live;
+      core = max(core, cl);
+      halo = max(halo, max(max(big.y, small.y * 0.8), ring.y * 0.75) * live);
+      if (abs(big.z) * live > abs(refr)) refr = big.z * live;
+
+      vec2 cell = vec2(mod(k, N), ringIdx);
+      float fall = pow(1.0 - clamp(d / reach, 0.0, 1.0), 1.5) * live;
+      vec2 tilt = vec2(hash(cell + seed), hash(cell.yx + seed * 3.7)) - 0.5;
+      disp += tilt * 8.0 * fall;
+      tone += dot(tilt, LIGHT) * 0.32 * fall + (hash(cell + 5.0 + seed) - 0.5) * 0.05 * fall;
+
+      // Det hul, der "ejer" pixlen, giver retningen (til hullets indervaeg og lysglimt i revnerne)
+      float score = m * 2.0 + cl;
+      if (score > best) { best = score; bdir = dir; bphi = seed * 12.0; }
+    }
+
+    o0 = vec4(enc(disp.x / 40.0), enc(disp.y / 40.0), enc(tone), enc(refr));
+    o1 = vec4(inside, depth, core, halo);
+    o2 = vec4(crush, bleed, soot, edgeG);
+    o3 = vec4(enc(bdir.x), enc(bdir.y), fract(bphi / TAU), rim);
+  }
+`;
+
+function compile(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function makeProgram(vs, fs, names) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+  gl.bindAttribLocation(p, 0, 'aPos');
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}; names.forEach(n => u[n] = gl.getUniformLocation(p, n));
+  return { p, u };
+}
+let quadProg, compProg, bakeProg, sceneTex, sceneFbo;
+if (gl) {
+  // Kan shaderne ikke bygges (fx på et svagt grafikkort), vises den almindelige side i stedet for en blank side
+  try {
+    quadProg = makeProgram(QUAD_VERT, QUAD_FRAG, ['uRect', 'uCanvas', 'uTex']);
+    compProg = makeProgram(COMP_VERT, COMP_FRAG, ['uScene', 'uRes', 'uDpr', 'uTime', 'uShake', 'uStyle', 'uShatter', 'uReachK', 'uSmokeK', 'uCrackK', 'uQ', 'uCount', 'uHoles', 'uSeed',
+      'uBaked', 'uMap0', 'uMap1', 'uMap2', 'uMap3', 'uMapOn', 'uMapScale', 'uScroll', 'uMapSize']);
+  } catch (e) {
+    console.error(e);
+    lastError = 'Shaderen kunne ikke bygges: ' + String(e && e.message || e);
+    supported = false; mode = 'plain';
+  }
+  // Skadeskortet er en ekstra. Virker det ikke, tegnes alle huller levende som foer (hoejst 40).
+  try { bakeProg = makeProgram(BAKE_VERT, BAKE_FRAG, ['uScale', 'uReachK', 'uCrackK', 'uCount', 'uHoles']); }
+  catch (e) { console.warn('Skadeskort slaaet fra:', e); bakeProg = null; }
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0,0, 1,0, 0,1, 0,1, 1,0, 1,1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  sceneTex = gl.createTexture();
+  sceneFbo = gl.createFramebuffer();
+  drawables.forEach(c => {
+    c._tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, c._tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    c._ready = false;
+  });
+}
+
+let dpr = 1, layoutDirty = true;
+// Siden (trin 1) tegnes kun igen, når der er scrollet, eller indholdet/størrelsen har ændret sig
+let sceneDirty = true, sceneScroll = NaN;
+// Kald kick(), når noget ændrer sig. Så tegnes der igen, også hvis siden stod stille.
+// Højst én ventende tegning ad gangen, ellers kan mange klik starte mange parallelle tegne-løkker.
+let paintPending = false, paintAsked = 0;
+function kick() {
+  if (mode !== 'canvas') return;
+  if (paintPending && performance.now() - paintAsked < 500) return;
+  paintPending = true; paintAsked = performance.now();
+  canvas.requestPaint();
+}
+let resizeQueued = false;
+function queueResize() {
+  if (resizeQueued) return;
+  resizeQueued = true;
+  requestAnimationFrame(() => { resizeQueued = false; resize(); layoutDirty = true; placePanels(); kick(); });
+}
+function resize() {
+  dpr = Math.min(devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.floor(innerWidth * dpr)), hh = Math.max(1, Math.floor(innerHeight * dpr));
+  if (sceneTex && canvas.width === w && canvas.height === hh && sceneTex._w === w && sceneTex._h === hh) return;
+  if (sceneTex) { sceneTex._w = w; sceneTex._h = hh; }
+  sceneDirty = true;
+  canvas.width = w; canvas.height = hh;
+  drawables.forEach(c => c._stale = true);      // ny størrelse: hent siden som tekstur igen
+  if (!gl) return;
+  gl.bindTexture(gl.TEXTURE_2D, sceneTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, canvas.width, canvas.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sceneTex, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+addEventListener('resize', queueResize);
+new ResizeObserver(queueResize).observe(canvas);
+// Sektionernes højde læses kun igen, når de faktisk ændrer størrelse (ikke hver frame)
+new ResizeObserver(() => { layoutDirty = true; kick(); }).observe(document.documentElement);
+sections.forEach(s => new ResizeObserver(() => { layoutDirty = true; kick(); }).observe(s));
+resize();
+
+/* =====================================================
+   Tilstand: rulning, huller og styring
+   ===================================================== */
+const S = { style: 0, heal: true };
+// Justerbare værdier (kan ændres i panelet "Justér")
+const TUNE = [
+  { key: 'size',   name: 'Hullets størrelse',       min: 40,  max: 200, def: 52,  fmt: v => v + ' %' },
+  { key: 'reach',  name: 'Skade (hvor langt revnerne når)', min: 30, max: 200, def: 46, fmt: v => v + ' %' },
+  { key: 'crack',  name: 'Revnernes tykkelse',      min: 30,  max: 250, def: 105, fmt: v => v + ' %' },
+  { key: 'smoke',  name: 'Røg',                     min: 0,   max: 250, def: 222, fmt: v => v + ' %' },
+  { key: 'shake',  name: 'Rystelse',                min: 0,   max: 250, def: 28,  fmt: v => v + ' %' },
+  { key: 'volume', name: 'Lydstyrke',               min: 0,   max: 100, def: 0,   fmt: v => v + ' %' },
+  { key: 'hold',   name: 'Levetid før heling (sek.)', min: 2, max: 25,  def: 2,   fmt: v => v + ' s' },
+  { key: 'fullAt', name: 'Huller før siden knuses helt', min: 6, max: 300, def: 40, fmt: v => v },
+];
+const T_ = {}; TUNE.forEach(t => T_[t.key] = t.def);
+// MAX_HOLES: så mange huller regnes levende pr. frame (de nyeste). MAX_ALL: så mange huller kan siden huske i alt.
+const MAX_HOLES = 40, MAX_ALL = 600, HEAL_TIME = 9;       // sekunder
+let holes = [], shake = 0, shatter = 0, crashed = false;
+let scroll = 0, scrollTarget = 0, pageH = 0;
+
+/* ---------- Lyd (Web Audio, syntetiseret, ingen filer) ---------- */
+let ac = null, master = null, soundOn = true, tuneSync = () => {};
+function audio() {
+  if (!ac) {
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = T_.volume / 100 * 0.7; master.connect(ac.destination); }
+    catch (e) { ac = null; }
+  }
+  if (ac && ac.state === 'suspended') ac.resume();
+  return ac;
+}
+function noiseBuf(sec) {
+  const n = Math.floor(ac.sampleRate * sec), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  return b;
+}
+function env(g, t, attack, dur, peak) {
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+}
+function noiseBurst(t, dur, peak, filterType, f0, f1) {
+  const src = ac.createBufferSource(); src.buffer = noiseBuf(dur + 0.05);
+  const f = ac.createBiquadFilter(); f.type = filterType;
+  f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  const g = ac.createGain(); env(g, t, 0.003, dur, peak);
+  src.connect(f); f.connect(g); g.connect(master); src.start(t);
+}
+function tone(t, freq, dur, peak, type, freqEnd) {
+  const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, t + dur);
+  const g = ac.createGain(); env(g, t, 0.003, dur, peak);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+}
+function tinkles(t, count, span, peak) {
+  for (let i = 0; i < count; i++) {
+    const tt = t + 0.02 + Math.random() * span;
+    tone(tt, 2200 + Math.random() * 4800, 0.1 + Math.random() * 0.25, peak * (0.4 + Math.random() * 0.6), Math.random() < 0.5 ? 'sine' : 'triangle');
+    noiseBurst(tt, 0.04, peak * 1.6, 'highpass', 4500);
+  }
+}
+function playShot(style) {
+  if (!soundOn || T_.volume === 0 || !audio()) return;
+  const t = ac.currentTime;
+  if (style === 0) {
+    noiseBurst(t, 0.38, 0.9, 'lowpass', 6000, 250);              // knaldet
+    tone(t, 160, 0.3, 0.9, 'sine', 38);                           // dump bas
+    tinkles(t, 6 + Math.floor(Math.random() * 6), 0.55, 0.07);    // glas der revner
+  } else {
+    tone(t, 420, 0.35, 0.5, 'sine', 70);                          // sjovt "bloop"
+    tone(t + 0.05, 160, 0.4, 0.4, 'triangle', 320);
+    noiseBurst(t, 0.25, 0.25, 'bandpass', 900, 200);
+  }
+}
+function playCrash() {
+  if (!soundOn || T_.volume === 0 || !audio()) return;
+  const t = ac.currentTime;
+  noiseBurst(t, 1.4, 0.8, 'bandpass', 5000, 400);
+  tone(t, 90, 0.8, 0.9, 'sine', 30);
+  tinkles(t, 28, 1.6, 0.06);
+}
+
+function layoutPage() {
+  if (layoutDirty) {
+    layoutDirty = false;
+    let y = 0;
+    sections.forEach(s => { s._y = y; s._h = s.offsetHeight; y += s._h; });
+    navEl._y = 0; navEl._h = navEl.offsetHeight;
+    pageH = y;
+    geomKey = NaN;
+    sceneDirty = true;
+  }
+  const max = Math.max(0, pageH - innerHeight);
+  scrollTarget = Math.min(Math.max(scrollTarget, 0), max);
+  return max;
+}
+addEventListener('wheel', e => {
+  if (mode !== 'canvas') return;
+  if (e.ctrlKey) return;                          // Ctrl+hjul er browserens zoom
+  if (onUI(e.target)) return;                     // panelerne (Justér, info) ruller selv
+  e.preventDefault();
+  const k = e.deltaMode === 1 ? 16 : (e.deltaMode === 2 ? innerHeight : 1);
+  scrollTarget += e.deltaY * k;
+  fling = 0;
+  kick();
+}, { passive: false });
+addEventListener('keydown', e => {
+  if (mode !== 'canvas' || e.ctrlKey || e.metaKey || e.altKey) return;
+  // Skydere, felter og knapper skal selv have deres taster (pile flytter skyderen, mellemrum trykker på knappen)
+  const t = e.target;
+  if (t && t.closest && (t.closest('input, textarea, select, [contenteditable]') || (e.key === ' ' && t.closest('button, a, [role="button"]')))) return;
+  if (t && t.closest && onUI(t) && e.key.startsWith('Arrow')) return;
+  const step = { ArrowDown: 80, ArrowUp: -80, PageDown: innerHeight * .85, PageUp: -innerHeight * .85, ' ': (e.shiftKey ? -1 : 1) * innerHeight * .85 }[e.key];
+  if (step !== undefined) { scrollTarget += step; e.preventDefault(); }
+  else if (e.key === 'Home') scrollTarget = 0;
+  else if (e.key === 'End') scrollTarget = 1e9;
+  kick();
+});
+
+function shoot(x, y) {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return;   // ugyldige koordinater giver intet hul
+  const sc = Math.min(1.25, Math.max(0.7, innerWidth / 1200));
+  holes.push({ x, y: y + scroll, r: (38 + Math.random() * 50) * sc * T_.size / 100, t: performance.now(), seed: Math.random() * 100 });
+  if (holes.length > MAX_ALL) forgetHole(holes.shift());
+  shake = 1;
+  playShot(S.style);
+  $('hint').classList.add('gone');
+  kick();
+}
+// Mus: klik skyder med det samme. Touch: et tryk skyder, et træk scroller (med fart, når man slipper).
+const onUI = t => t.closest && t.closest('#hud, #info, #tune');
+let drag = null, fling = 0;
+addEventListener('pointerdown', e => {
+  if (mode !== 'canvas' || e.button !== 0 || onUI(e.target)) return;
+  if (e.pointerType !== 'touch') { shoot(e.clientX, e.clientY); return; }
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, s: scrollTarget, moved: false, ly: e.clientY, lt: e.timeStamp, v: 0 };
+  fling = 0;
+});
+addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dy = e.clientY - drag.y;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, dy) > 10) drag.moved = true;
+  if (!drag.moved) return;
+  scrollTarget = drag.s - dy;
+  const dt = e.timeStamp - drag.lt;
+  if (dt > 0) drag.v = 0.7 * (-(e.clientY - drag.ly) / dt * 1000) + 0.3 * drag.v;
+  drag.ly = e.clientY; drag.lt = e.timeStamp;
+  kick();
+});
+addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.moved) shoot(drag.x, drag.y);
+  else if (e.timeStamp - drag.lt < 80) fling = drag.v;
+  drag = null; kick();
+});
+addEventListener('pointercancel', () => { drag = null; });
+
+// Hvis en knap på selve siden bliver klikket
+const sillyTexts = ['Det er for tidligt', 'Tryk igen senere', 'Allerede udskudt ✓', 'Vi vender tilbage', 'Prøv i morgen'];
+document.addEventListener('click', e => {
+  const go = e.target.closest && e.target.closest('[data-go]');
+  if (go) { const el = $(go.dataset.go); if (el && mode === 'canvas') { scrollTarget = el._y - 64; fling = 0; kick(); } else if (el) el.scrollIntoView({ behavior: 'smooth' }); return; }
+  const s = e.target.closest && e.target.closest('[data-silly]');
+  if (s) { s._n = ((s._n || 0) + 1) % sillyTexts.length; s.textContent = sillyTexts[s._n]; }
+});
+
+/* =====================================================
+   Tegning
+   ===================================================== */
+const easeOutBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const smooth = x => { x = Math.min(Math.max(x, 0), 1); return x * x * (3 - 2 * x); };
+const holeData = new Float32Array(MAX_HOLES * 4);
+const seedData = new Float32Array(MAX_HOLES);
+const bakedData = new Float32Array(MAX_HOLES);
+let lastNow = performance.now(), T = 0, geomKey = NaN, shownCount = -1;
+// Automatisk kvalitet: hvis frames tager for lang tid, slås de dyreste detaljer fra (og til igen, når der er luft)
+let quality = 1, frameAvg = 0, frameBase = 0, slowFor = 0, fastFor = 0;
+
+/* ---------- Skadeskortet ----------
+   Et færdigt hul tegnes én gang ind i kortet (det kaldes at "bage" det). Når et hul heler og
+   skrumper, bages kun området omkring det igen, et par gange i sekundet. */
+const MAP_BUDGET = 4.5e6;      // højst så mange pixels pr. tekstur (4 teksturer × 4 byte × 4,5 mio. ≈ 72 MB)
+const BAKE_AGE = 0.25;         // et hul bages, når det er færdigt med at vokse
+const BAKE_MAX = 32;           // højst så mange huller i ét område (de nyeste vinder)
+const BAKE_WORK = 0.6e6;       // højst så meget bagearbejde (kortpixels × huller) pr. frame (målt: ca. 6-9 ms). Resten kommer i de næste frames.
+const BAKE_TILE = 128;         // kortet bages om i faste felter af denne størrelse (CSS-pixels). Et fuldt felt koster under BAKE_WORK.
+const LIVE_AREA = 1.5;         // levende huller med revner må tilsammen dække højst så mange skærme (de nyeste først)
+const SMOKE_AREA = 4;          // røgen fra hullerne må tilsammen dække højst så mange skærme (de nyeste først)
+const BAKE_STRIP = 64;         // nye huller bages i vandrette strimler af denne højde (CSS-pixels)
+let map = null, mapOK = !!bakeProg, mapAllDirty = true, bakeKey = '', bakes = 0, maxTex = 0;
+// Felter, der skal bages om. Et felt står der kun én gang, uanset hvor mange huller der har rørt det.
+const dirtyTiles = new Set();
+// De nye huller, der er ved at blive bagt i strimler, alle på én gang: { hs (Set af huller), row, end }.
+// Over kortets række row ligger de i kortet, under den tegnes de levende. Overlappende huller bages kun én gang.
+let cur = null;
+const bakeData = new Float32Array(BAKE_MAX * 4);
+
+function holeRadius(h, now) {
+  const age = (now - h.t) / 1000;
+  const heal = S.heal ? 1 - smooth((age - T_.hold) / HEAL_TIME) : 1;
+  return h.r * easeOutBack(Math.min(age / 0.22, 1)) * heal;
+}
+function holeBound(r) { const reach = r * 3 * T_.reach / 100; return Math.max(reach * 1.1, r * 1.6) + 3; }
+function regionOf(h, r) { const b = holeBound(r); return [h.x - b, h.y - b, h.x + b, h.y + b]; }
+// Markér alle felter, som et område rører, så de bages om (hvert felt kun én gang)
+function markRegion(rg) {
+  if (!map) return;
+  const W = map.w / map.s, H = map.h / map.s;
+  const tx0 = Math.max(0, Math.floor(rg[0] / BAKE_TILE)), tx1 = Math.min(Math.ceil(W / BAKE_TILE) - 1, Math.floor(rg[2] / BAKE_TILE));
+  const ty0 = Math.max(0, Math.floor(rg[1] / BAKE_TILE)), ty1 = Math.min(Math.ceil(H / BAKE_TILE) - 1, Math.floor(rg[3] / BAKE_TILE));
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) dirtyTiles.add(ty * 4096 + tx);
+}
+// Et hul, der forsvinder, skal også viskes ud af kortet
+function forgetHole(h) {
+  if (!h) return;
+  const inSweep = !!cur && cur.hs.has(h);
+  if (h.baked || inSweep) markRegion(regionOf(h, h.br));
+  if (inSweep) { cur.hs.delete(h); if (!cur.hs.size) cur = null; }
+}
+
+function ensureMap() {
+  if (!maxTex) maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  const W = innerWidth, H = Math.max(pageH, innerHeight);
+  const s = Math.min(1, Math.sqrt(MAP_BUDGET / (W * H)), (maxTex - 1) / W, (maxTex - 1) / H);
+  const mw = Math.ceil(W * s), mh = Math.ceil(H * s);
+  if (map && map.w === mw && map.h === mh && map.s === s) return true;
+  // Nyt kort i den nye størrelse. Det gamle beholdes, til dets indhold er kopieret over (se nedenfor).
+  const old = map;
+  map = { tex: [0, 1, 2, 3].map(() => gl.createTexture()), fbo: gl.createFramebuffer(), w: mw, h: mh, s };
+  gl.bindFramebuffer(gl.FRAMEBUFFER, map.fbo);
+  map.tex.forEach((t, i) => {
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, mw, mh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0);
+  });
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2, gl.COLOR_ATTACHMENT3]);
+  const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  // Et nyt kort starter med nuller, og i skadeskortet betyder 0 "mørkeste tone og 40 px forskydning".
+  // Derfor fyldes det først med "ingen skade" (128/255 er nul for de kodede tal), så den del, det gamle kort
+  // ikke dækker (fx når vinduet bliver bredere), ikke ses som en sort, forvrænget stribe.
+  if (ok) {
+    const z = 128 / 255;
+    gl.clearBufferfv(gl.COLOR, 0, [z, z, z, z]);   // forskydning, tone, lysbrydning
+    gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);   // inde i hullet, dybde, revne, mørk kant
+    gl.clearBufferfv(gl.COLOR, 2, [0, 0, 0, 0]);   // frost, blæk, sod, grøn kant
+    gl.clearBufferfv(gl.COLOR, 3, [z, z, 0, 0]);   // retning, glimt-fase, brudkant
+  }
+  // Det gamle kort skaleres over i det nye (alle 4 teksturer), så hullerne bliver ved med at blive vist,
+  // mens felterne bages om i den nye størrelse. Hullernes plads på siden er den samme, kun skalaen er ny.
+  if (ok && old) {
+    const k = s / old.s;
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, old.fbo);
+    for (let i = 0; i < 4; i++) {
+      const bufs = [gl.NONE, gl.NONE, gl.NONE, gl.NONE]; bufs[i] = gl.COLOR_ATTACHMENT0 + i;
+      gl.readBuffer(gl.COLOR_ATTACHMENT0 + i);
+      gl.drawBuffers(bufs);
+      gl.blitFramebuffer(0, 0, old.w, old.h, 0, 0, Math.round(old.w * k), Math.round(old.h * k), gl.COLOR_BUFFER_BIT, gl.LINEAR);
+    }
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2, gl.COLOR_ATTACHMENT3]);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    // Hullerne, der er ved at blive bagt i strimler, ligger over den samme linje på siden, nu i det nye korts rækker
+    if (cur) { cur.row = Math.floor(cur.row * k); cur.end = Math.min(mh, Math.ceil(cur.end * k)); }
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  if (old) { old.tex.forEach(t => gl.deleteTexture(t)); gl.deleteFramebuffer(old.fbo); }
+  if (!ok) { mapOK = false; console.warn('Skadeskort slået fra: framebuffer ikke komplet'); return false; }
+  // Helt nyt kort (første gang): skal nulstilles, før felterne bages ind
+  mapAllDirty = true; map.fresh = !old;
+  return true;
+}
+
+// Find de huller, der skal med, når et område bages (de nyeste først, højst BAKE_MAX), og læg dem i bakeData.
+// withCur: hullerne i det igangværende gennemløb kommer med. Svarer antallet.
+function collectHoles(rg, withCur, now) {
+  let n = 0;
+  for (let i = holes.length - 1; i >= 0 && n < BAKE_MAX; i--) {
+    const h = holes[i];
+    if (!h.baked && !(withCur && cur.hs.has(h))) continue;
+    const r = holeRadius(h, now);
+    if (r < 0.5) continue;
+    const b = holeBound(r);
+    if (h.x + b < rg[0] || h.x - b > rg[2] || h.y + b < rg[1] || h.y - b > rg[3]) continue;
+    const o = n * 4;
+    bakeData[o] = h.x; bakeData[o + 1] = h.y; bakeData[o + 2] = r; bakeData[o + 3] = h.seed;
+    n++;
+  }
+  return n;
+}
+// Hvad det cirka koster at bage et område (kortpixels × huller, samme mål som bakeRows svarer), uden at bage det
+function bakeCost(rg, now) {
+  const s = map.s;
+  const w = Math.min(map.w, Math.ceil(rg[2] * s)) - Math.max(0, Math.floor(rg[0] * s));
+  const h = Math.min(map.h, Math.ceil(rg[3] * s)) - Math.max(0, Math.floor(rg[1] * s));
+  if (w <= 0 || h <= 0) return 0;
+  return w * h * Math.max(collectHoles(rg, !!cur, now), 0.25);
+}
+
+// Bag ét område af siden: alle bagte huller, der rører området, tegnes ind i kortet på én gang
+function bakeRegion(rg, now) {
+  const s = map.s;
+  return bakeRows(rg, Math.max(0, Math.floor(rg[1] * s)), Math.min(map.h, Math.ceil(rg[3] * s)), now);
+}
+// Samme, men med kortets rækker y0 til y1 angivet direkte
+function bakeRows(rg, y0, y1, now) {
+  // De huller, der er ved at blive bagt i strimler, ligger kun i kortet over række cur.row. Området deles ved linjen.
+  if (cur && y0 < cur.row && cur.row < y1) return bakeRows(rg, y0, cur.row, now) + bakeRows(rg, cur.row, y1, now);
+  const s = map.s;
+  const x0 = Math.max(0, Math.floor(rg[0] * s)), x1 = Math.min(map.w, Math.ceil(rg[2] * s));
+  if (x1 <= x0 || y1 <= y0) return 0;
+  const n = collectHoles(rg, !!cur && y1 <= cur.row, now);
+  gl.viewport(x0, y0, x1 - x0, y1 - y0);
+  gl.uniform1i(bakeProg.u.uCount, n);
+  gl.uniform4fv(bakeProg.u.uHoles, bakeData);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  bakes++;
+  return (x1 - x0) * (y1 - y0) * Math.max(n, 0.25);   // groft mål for, hvor meget arbejde det var (tomt felt er billigt)
+}
+
+// Hold kortet opdateret. Svarer true, hvis kortet kan bruges i denne frame.
+function updateMap(now) {
+  // (Et igangværende gennemløb huskes under Smeltende, så det kan fortsætte bagefter.)
+  if (!mapOK || S.style !== 0 || !ensureMap()) { mapAllDirty = true; dirtyTiles.clear(); if (!mapOK) cur = null; return false; }
+  const key = T_.reach + '|' + T_.crack + '|' + S.heal + '|' + T_.hold;
+  if (key !== bakeKey) { bakeKey = key; mapAllDirty = true; }
+  const W = map.w / map.s, H = map.h / map.s;
+  const fresh = map.fresh; map.fresh = false;
+  if (mapAllDirty) {
+    // Hele kortet skal bages forfra (ny størrelse, nye justeringer eller skift af stil).
+    // Alle felter markeres, og de bages over de næste frames, med felterne på skærmen først.
+    // Indtil et felt er bagt om, viser det det gamle indhold, så ingen huller forsvinder imens.
+    // Huller, der ikke ligger i kortet endnu, bliver ved med at vente på et gennemløb og tegnes levende indtil da.
+    mapAllDirty = false;
+    if (cur) {
+      // Huller, der er væk (fx ryddet), springes over. Kan skaden nu nå længere ned, går gennemløbet længere ned.
+      const alive = new Set(holes);
+      for (const h of cur.hs) if (!alive.has(h)) cur.hs.delete(h);
+      if (!cur.hs.size) cur = null;
+      else for (const h of cur.hs) cur.end = Math.max(cur.end, Math.min(map.h, Math.ceil(regionOf(h, h.br)[3] * map.s)));
+    }
+    markRegion([0, 0, W, H]);
+  }
+  // Helende huller: felterne omkring dem bages om, når de er skrumpet lidt
+  if (S.heal) {
+    for (const h of holes) {
+      if (!h.baked) continue;
+      const r = holeRadius(h, now);
+      if (r < h.br - 1.5) { markRegion(regionOf(h, h.br)); h.br = r; }
+    }
+  }
+  // Nye huller, der er færdige med at vokse, venter (og tegnes levende), til de er bagt helt
+  const ready = h => !h.baked && (now - h.t) / 1000 >= BAKE_AGE;
+  if (!fresh && !dirtyTiles.size && !cur && !holes.some(ready)) return true;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, map.fbo);
+  gl.disable(gl.BLEND);
+  gl.useProgram(bakeProg.p);
+  gl.uniform1f(bakeProg.u.uScale, map.s);
+  gl.uniform1f(bakeProg.u.uReachK, T_.reach / 100);
+  gl.uniform1f(bakeProg.u.uCrackK, T_.crack / 100);
+  // Nyt kort: nulstil det hele på én gang uden huller (billigt), så felter, der ikke er bagt endnu, er tomme
+  if (fresh) { gl.uniform1i(bakeProg.u.uCount, 0); gl.viewport(0, 0, map.w, map.h); gl.drawArrays(gl.TRIANGLES, 0, 6); }
+
+  // Bagearbejdet har et fast budget pr. frame. Felter på skærmen kommer først, så de nye huller, så resten.
+  // Prisen tjekkes før hvert stykke, så budgettet ikke overskrides (de levende huller har deres eget loft, LIVE_AREA).
+  const budget = BAKE_WORK;
+  let work = 0;
+  const tiles = [...dirtyTiles].map(k => {
+    const ty = Math.floor(k / 4096), y0 = ty * BAKE_TILE, y1 = y0 + BAKE_TILE;
+    return { k, d: Math.max(0, scroll - y1, y0 - (scroll + innerHeight)) };
+  }).sort((a, b) => a.d - b.d);
+  // Bag feltet, hvis det kan nå at være i budgettet. Svarer false, hvis ikke (så venter det til næste frame).
+  const bakeTile = k => {
+    const tx = k % 4096, ty = Math.floor(k / 4096);
+    const rg = [tx * BAKE_TILE, ty * BAKE_TILE, (tx + 1) * BAKE_TILE, (ty + 1) * BAKE_TILE];
+    if (work > 0 && work + bakeCost(rg, now) > budget) return false;
+    dirtyTiles.delete(k);
+    work += bakeRegion(rg, now);
+    return true;
+  };
+  let t = 0;
+  for (; t < tiles.length && tiles[t].d === 0 && bakeTile(tiles[t].k); t++);
+  // Nye huller bages sammen i strimler oppefra. Mindst én (lav) strimmel pr. frame, så nye huller altid kommer videre.
+  // Huller, der bliver klar undervejs, venter til næste gennemløb.
+  let strips = 0;
+  while (work < budget || strips === 0) {
+    if (!cur) {
+      const hs = new Set(holes.filter(ready));
+      if (!hs.size) break;
+      let top = Infinity, bottom = -Infinity;
+      for (const h of hs) { h.br = holeRadius(h, now); const rg = regionOf(h, h.br); top = Math.min(top, rg[1]); bottom = Math.max(bottom, rg[3]); }
+      cur = { hs, row: Math.max(0, Math.floor(top * map.s)), end: Math.min(map.h, Math.ceil(bottom * map.s)) };
+    }
+    const s = map.s, y0 = cur.row;
+    let y1 = Math.min(cur.end, y0 + Math.ceil(BAKE_STRIP * s));
+    // Strimlen dækker kun bredden af de nye huller, der rører den
+    let left = Infinity, right = -Infinity;
+    for (const h of cur.hs) {
+      const rg = regionOf(h, h.br);
+      if (rg[3] * s < y0 || rg[1] * s > y1) continue;
+      left = Math.min(left, rg[0]); right = Math.max(right, rg[2]);
+    }
+    if (left < right) {
+      // Strimlens højde passer til det, der er tilbage af budgettet (mindst 4 rækker, så den altid kommer videre)
+      const perRow = (right - left) * s * Math.max(collectHoles([left, y0 / s, right, y1 / s], true, now), 0.25);
+      y1 = Math.min(y1, y0 + Math.max(Math.ceil(4 * s), Math.floor((budget - work) / perRow)));
+    }
+    cur.row = y1;
+    if (left < right) { work += bakeRows([left, y0 / s, right, y1 / s], y0, y1, now); strips++; }
+    // Alle hullerne ligger nu i kortet. (Skrevet som !(row < end), så løkken også stopper, hvis tallene er ugyldige.)
+    if (!(cur.row < cur.end)) { for (const h of cur.hs) h.baked = true; cur = null; }
+  }
+  for (; t < tiles.length && bakeTile(tiles[t].k); t++);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return true;
+}
+
+// Skal der tegnes en ny frame af sig selv? Ellers står siden stille og bruger ingen GPU.
+function animating() {
+  return holes.length > 0 || shake > 0.002 || shatter > 0.002 || Math.abs(scrollTarget - scroll) > 0.05 || Math.abs(fling) > 5 || (drag && drag.moved);
+}
+// Fuld fart kun, når noget bevæger sig hurtigt (nye huller, røg, rystelse, rulning, knusning i gang).
+// Står skaden stille, bevæger kun lysglimt og gnister sig, og dem er 12 billeder i sekundet nok til.
+const SLOW_MS = 80;
+let fastAnim = true, prevFast = true, slowTimer = 0;
+function slowKick() {
+  if (!slowTimer) slowTimer = setTimeout(() => { slowTimer = 0; kick(); }, SLOW_MS);
+}
+
+function drawFrame(now) {
+  const rawDt = (now - lastNow) / 1000;
+  const dt = Math.min(rawDt, 0.1); lastNow = now;
+  T += dt;
+  const max = layoutPage();
+  if (fling) { scrollTarget += fling * dt; fling *= Math.pow(0.04, dt); if (Math.abs(fling) < 5) fling = 0; }
+  scrollTarget = Math.min(Math.max(scrollTarget, 0), max);
+  if (drag && drag.moved) scroll = scrollTarget;
+  else scroll += (scrollTarget - scroll) * Math.min(1, dt * 10);
+  if (Math.abs(scrollTarget - scroll) < 0.05) scroll = scrollTarget;
+  scroll = Math.min(Math.max(scroll, 0), max);
+  shake *= Math.pow(0.03, dt);
+  if (shake < 0.002) shake = 0;
+
+  // Mål frametiden, mens noget bevæger sig, og skru ned for detaljer, hvis computeren har det svært
+  // (ikke efter en bevidst langsom frame, ellers ville pausen tælle som langsom)
+  // Langsom og hurtig måles i forhold til skærmens normale frametid (frameBase), så både 30 og 60 Hz virker
+  if (rawDt > 0 && rawDt < 1 && holes.length && prevFast) {
+    frameAvg = frameAvg ? frameAvg + (rawDt * 1000 - frameAvg) * 0.1 : rawDt * 1000;
+    // Normal frametid = det laveste gennemsnit, vi har set (60 Hz: ca. 17 ms, 30 Hz: ca. 33 ms).
+    // Den kryber meget langsomt op igen, hvis skærmen skifter til færre billeder i sekundet (fx strømsparetilstand).
+    if (!frameBase || frameAvg < frameBase) frameBase = Math.max(6, frameAvg);
+    else frameBase += (frameAvg - frameBase) * 0.0005;
+    if (frameAvg > frameBase * 1.4) { slowFor += rawDt; fastFor = 0; } else if (frameAvg < frameBase * 1.15) { fastFor += rawDt; slowFor = 0; }
+    if (quality === 1 && slowFor > 1.0) { quality = 0; slowFor = 0; }
+    if (quality === 0 && fastFor > 4.0) { quality = 1; fastFor = 0; }
+  }
+
+  // Huller: beregn radius ud fra alder (hurtigt udvidende, så langsom heling)
+  if (S.heal) holes = holes.filter(h => {
+    const keep = (now - h.t) / 1000 < T_.hold + HEAL_TIME;
+    if (!keep) forgetHole(h);
+    return keep;
+  });
+  // Færdige huller ligger i skadeskortet. Kun nye huller og huller med røg regnes levende.
+  gl.activeTexture(gl.TEXTURE0);
+  const useMap = updateMap(now);
+  const liveAge = T_.smoke > 0 ? 3.2 : 0.6;
+  // Ingen bagte huller: kortet springes helt over i shaderen (4 opslag pr. pixel sparet)
+  const anyInMap = useMap && (!!cur || holes.some(h => h.baked));
+  let n = 0, liveArea = 0, smokeArea = 0;
+  const screenArea = innerWidth * innerHeight;
+  // Hvor meget af skærmen dækker en firkant med halv side b omkring hullet?
+  const onScreen = (h, b) => Math.max(0, Math.min(innerWidth, h.x + b) - Math.max(0, h.x - b)) * Math.max(0, Math.min(innerHeight, h.y - scroll + b) - Math.max(0, h.y - scroll - b));
+  for (let i = holes.length - 1; i >= 0 && n < MAX_HOLES; i--) {
+    const h = holes[i];
+    const age = (now - h.t) / 1000;
+    const inMap = useMap && h.baked;
+    if (inMap && age >= liveAge) continue;
+    const r = holeRadius(h, now);
+    // Delvist bagt hul: shaderen får linjen (sidens y), som det ligger i kortet over
+    let bk = inMap ? 1 : (useMap && cur && cur.hs.has(h) ? 2 + cur.row / map.s : 0);
+    let smokeOn = true;
+    if (S.style === 0) {
+      // Mange store levende huller på én gang er for tungt for grafikkortet (det kan give op og miste WebGL).
+      // Derfor et loft over, hvor meget af skærmen de nyeste huller må dække. Ud over loftet vises de ældste
+      // som et simpelt hul uden revner, indtil de er bagt ind i kortet (det sker over de næste frames),
+      // og deres røg (som alligevel er ved at forsvinde) springes over.
+      const area = bk === 1 ? 0 : onScreen(h, holeBound(r));
+      liveArea += area;
+      if (bk !== 1 && liveArea > LIVE_AREA * screenArea) bk = -(bk || 1);
+      smokeOn = T_.smoke > 0 && age < 3.2;
+      if (smokeOn) {
+        smokeArea += onScreen(h, 1.8 * r * (0.8 + 1.8 * age) + age * 50 + 20);   // samme grænse som røgen i shaderen
+        smokeOn = smokeArea <= SMOKE_AREA * screenArea;
+      }
+      // Intet krater på skærmen, ingen røg og ingen trykbølge: intet at tegne levende
+      if (!area && !smokeOn && age >= 0.6) continue;
+    }
+    const o = n * 4;
+    holeData[o] = h.x; holeData[o + 1] = h.y - scroll;
+    holeData[o + 2] = r; holeData[o + 3] = age;
+    seedData[n] = smokeOn ? h.seed : -h.seed;   // negativt = ingen røg
+    bakedData[n] = bk;
+    n++;
+  }
+  const total = holes.length;
+  // Uden skadeskort (fx i Smeltende) vises kun de nyeste huller. Så siger tælleren det.
+  const countText = 'Huller: ' + total + (!useMap && total > MAX_HOLES ? ' (' + MAX_HOLES + ' vises)' : '');
+  if (countText !== shownCount) { shownCount = countText; $('holeCount').textContent = countText; }
+
+  // Hele siden knuses efterhånden: jo flere huller på samme tid, jo mere går glasset i stykker
+  // Knusningen bygges op over de sidste (højst) 13 huller før grænsen, og aldrig uden huller
+  const shatterFrom = Math.max(0, T_.fullAt - 13);
+  // Kun glas kan knuses: i Smeltende er der hverken knusning, knuselyd eller ekstra rystelse
+  const target = S.style !== 0 ? 0 : Math.min(1, Math.max(0, (total - shatterFrom) / Math.max(1, T_.fullAt - shatterFrom)));
+  shatter += (target - shatter) * Math.min(1, dt * (target > shatter ? 1.2 : 2.5));
+  if (target === 0 && shatter < 0.01) shatter = 0;
+  if (shatter > 0.85 && !crashed) { crashed = true; playCrash(); shake = 1.6; }
+  if (shatter < 0.4) crashed = false;
+
+  // Fuld fart eller langsom fart i næste frame?
+  fastAnim = n > 0 || (useMap && !!cur) || shake > 0 || Math.abs(target - shatter) > 0.005 || Math.abs(scrollTarget - scroll) > 0.05 || fling !== 0 || !!(drag && drag.moved);
+  prevFast = fastAnim;
+
+  // Trin 1: tegn hjemmesiden ind i det skjulte billede (kun når der er scrollet, eller noget er ændret)
+  // Hurtig vej: ingen huller, ingen rystelse, ingen knusning. Så tegnes siden direkte på skærmen uden trin 2.
+  const plainFrame = total === 0 && shake === 0 && shatter === 0;
+  if (plainFrame || sceneDirty || scroll !== sceneScroll) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, plainFrame ? null : sceneFbo);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0.965, 0.961, 1.0, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(quadProg.p);
+    gl.uniform2f(quadProg.u.uCanvas, innerWidth, innerHeight);
+    gl.uniform1i(quadProg.u.uTex, 0);
+    gl.activeTexture(gl.TEXTURE0);
+    for (const s of sections) drawSection(s, s._y - scroll);
+    drawSection(navEl, 0);                           // menuen ligger fast øverst
+    // Det skjulte billede er kun opdateret, hvis vi tegnede ind i det
+    sceneDirty = plainFrame; sceneScroll = plainFrame ? NaN : scroll;
+  }
+  if (plainFrame) { updateGeometry(); return; }
+
+  // Trin 2: vis det på skærmen med hullerne skåret ud
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.disable(gl.BLEND);
+  gl.useProgram(compProg.p);
+  const u = compProg.u;
+  if (map) map.tex.forEach((t, i) => { gl.activeTexture(gl.TEXTURE1 + i); gl.bindTexture(gl.TEXTURE_2D, t); });
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, sceneTex);
+  gl.uniform1i(u.uScene, 0);
+  gl.uniform1i(u.uMap0, 1); gl.uniform1i(u.uMap1, 2); gl.uniform1i(u.uMap2, 3); gl.uniform1i(u.uMap3, 4);
+  gl.uniform1f(u.uMapOn, anyInMap ? 1 : 0);
+  if (map) { gl.uniform1f(u.uMapScale, map.s); gl.uniform2f(u.uMapSize, map.w, map.h); }
+  gl.uniform1f(u.uScroll, scroll);
+  gl.uniform1fv(u.uBaked, bakedData);
+  gl.uniform2f(u.uRes, canvas.width, canvas.height);
+  gl.uniform1f(u.uDpr, dpr); gl.uniform1f(u.uTime, T);
+  gl.uniform1f(u.uShake, (shake + shatter * shatter * 0.3) * T_.shake / 100); gl.uniform1f(u.uStyle, S.style);
+  gl.uniform1f(u.uReachK, T_.reach / 100); gl.uniform1f(u.uSmokeK, T_.smoke / 100); gl.uniform1f(u.uCrackK, T_.crack / 100);
+  gl.uniform1f(u.uShatter, S.style === 0 ? shatter : 0);
+  gl.uniform1i(u.uCount, n);
+  gl.uniform4fv(u.uHoles, holeData);
+  gl.uniform1fv(u.uSeed, seedData);
+  gl.uniform1f(u.uQ, quality);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  updateGeometry();
+}
+
+function drawSection(el, y) {
+  if (!el._ready || !el._h || y > innerHeight || y + el._h < 0) return;
+  gl.bindTexture(gl.TEXTURE_2D, el._tex);
+  gl.uniform4f(quadProg.u.uRect, 0, y, innerWidth, el._h);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+}
+
+// Fortæl browseren, hvor delene af siden er endt, så klik og hover rammer de rigtige knapper.
+// Kun når der er scrollet (eller layoutet har ændret sig), ikke hver frame.
+function updateGeometry() {
+  if (scroll === geomKey) return;
+  geomKey = scroll;
+  sections.forEach(s => canvas.updateElementGeometry(s, { canvasTransform: new DOMMatrix([1, 0, 0, 1, 0, s._y - scroll]) }));
+  canvas.updateElementGeometry(navEl, { canvasTransform: new DOMMatrix([1, 0, 0, 1, 0, 0]) });
+}
+
+/* HTML-in-canvas: opdatér en teksturs indhold fra HTML.
+   Snapshottets størrelse kan afvige fra CSS-størrelsen (skærmskalering), så vi prøver flere størrelser
+   og husker den, der giver ingen GL-fejl. */
+let strat = 0;
+const uploadLog = [];
+const STRATEGIES = ['CSS × dpr, angivet eksplicit', 'browserens standardstørrelse', 'standardstørrelse × dpr', 'standardstørrelse, angivet eksplicit'];
+let uploads = 0;
+// fast = true: samme metode og størrelse som sidst, der virkede. Så genbruges teksturen, og der spørges
+// ikke efter GL-fejl (hvert getError venter på grafikkortet).
+function attemptUpload(c, s, fast) {
+  const ds = canvas.getElementImageDefaultSize ? canvas.getElementImageDefaultSize(c) : { width: c.offsetWidth, height: c.offsetHeight };
+  let W, H, cfg;
+  if (s === 0) { W = Math.round(c.offsetWidth * dpr); H = Math.round(c.offsetHeight * dpr); cfg = { width: W, height: H }; }
+  else if (s === 1) { W = ds.width; H = ds.height; }
+  else if (s === 2) { W = Math.round(ds.width * dpr); H = Math.round(ds.height * dpr); }
+  else { W = ds.width; H = ds.height; cfg = { width: W, height: H }; }
+  const same = fast && c._ready && c._s === s && c._w === W && c._h === H;
+  if (!same) {
+    while (gl.getError()) {}
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  }
+  if (cfg) gl.texElementSubImage2D(gl.TEXTURE_2D, 0, 0, 0, c, cfg);
+  else gl.texElementSubImage2D(gl.TEXTURE_2D, 0, 0, 0, c);
+  if (same) return 0;
+  const err = gl.getError();
+  if (err === 0) { c._s = s; c._w = W; c._h = H; }
+  return err;
+}
+const STRAT_ORDER = [0, 1, 2, 3];
+function uploadTexture(c) {
+  gl.bindTexture(gl.TEXTURE_2D, c._tex);
+  sceneDirty = true;
+  if (typeof gl.texElementSubImage2D === 'function') {
+    if (c._ready && c._s === strat) {
+      try { if (attemptUpload(c, strat, true) === 0) { uploads++; return; } } catch (e) { /* prøv forfra nedenfor */ }
+    }
+    for (const s of [strat, ...STRAT_ORDER.filter(v => v !== strat)]) {
+      try {
+        const err = attemptUpload(c, s, false);
+        if (err === 0) { strat = s; c._ready = true; uploads++; return; }
+        uploadLog.push(c.id + ' · ' + STRATEGIES[s] + ': GL-fejl ' + err);
+      } catch (e) { uploadLog.push(c.id + ' · ' + STRATEGIES[s] + ': ' + e.message); }
+    }
+    throw new Error('Ingen upload-metode virkede. ' + uploadLog.slice(-3).join(' | '));
+  }
+  try { gl.texElementImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c); }
+  catch (e) { gl.texElementImage2D(gl.TEXTURE_2D, gl.RGBA8, c); }
+  c._ready = true; uploads++;
+}
+
+let paintCount = 0;
+canvas.onpaint = e => {
+  paintPending = false;
+  if (mode !== 'canvas') return;
+  try {
+    paintCount++;
+    const changed = new Set(e.changedElements ? Array.from(e.changedElements) : []);
+    drawables.forEach(c => { if (paintCount < 8 || changed.has(c) || !c._ready || c._stale) { uploadTexture(c); c._stale = false; } });
+    drawFrame(performance.now());
+    if (paintCount < 8 || (animating() && fastAnim)) kick();   // noget bevæger sig: fuld fart
+    else if (animating()) slowKick();                         // kun stille skade: 12 billeder i sekundet
+    // stille side = ingen nye frames
+  } catch (err) {
+    console.error(err);
+    lastError = String(err && err.message || err);
+    setMode('plain');
+  }
+};
+
+let raf = 0;
+function setMode(m) {
+  mode = m;
+  document.body.classList.toggle('plain', m === 'plain');
+  document.documentElement.style.overflow = m === 'plain' ? 'hidden' : 'hidden';
+  if (m === 'canvas') { canvas.append(...drawables); kick(); }
+  else { plainHost.append(...drawables); }
+  updateInfo();
+  // Skiftede siden på grund af en fejl, foldes forklaringen ud, så man kan se, hvad der skete
+  if (m === 'plain' && lastError) $('infobody').hidden = false;
+}
+
+/* =====================================================
+   Kontrolpanel og info
+   ===================================================== */
+document.querySelectorAll('[data-style]').forEach(b => b.onclick = () => {
+  S.style = +b.dataset.style;
+  document.querySelectorAll('[data-style]').forEach(x => x.classList.toggle('on', x === b));
+  kick();
+});
+$('healBtn').onclick = () => { S.heal = !S.heal; $('healBtn').classList.toggle('on', S.heal); $('healBtn').textContent = 'Heling: ' + (S.heal ? 'til' : 'fra'); kick(); };
+$('clearBtn').onclick = () => { holes = []; mapAllDirty = true; kick(); };
+// Justér-panelet placeres lige over kontrolpanelet, uanset hvor mange linjer det fylder (fx på mobil)
+function placePanels() {
+  const hud = $('hud').getBoundingClientRect();
+  document.documentElement.style.setProperty('--hudTop', Math.round(innerHeight - hud.top + 8) + 'px');
+}
+// Tekst til touch-skærme
+if (matchMedia('(pointer: coarse)').matches) $('hint').textContent = 'Tryk for at skyde · Træk for at bladre';
+// Panelet "Justér": skyderne ændrer værdierne med det samme, og de huskes til næste gang
+(function buildTune() {
+  const key = 'dovenskab-justering';
+  // Gemte værdier tjekkes: kun kendte skydere, kun tal, og altid inden for skyderens grænser
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || '{}') || {};
+    TUNE.forEach(t => {
+      const v = Number(saved[t.key]);
+      if (saved[t.key] !== null && saved[t.key] !== '' && Number.isFinite(v)) T_[t.key] = Math.min(t.max, Math.max(t.min, Math.round(v)));
+    });
+  } catch (e) {}
+  const box = $('tune');
+  box.innerHTML = TUNE.map(t => `<div class="tr"><div class="tt"><span>${t.name}</span><b id="tv-${t.key}"></b></div><input type="range" min="${t.min}" max="${t.max}" step="1" data-k="${t.key}"></div>`).join('')
+    + '<button id="tuneReset">Nulstil justeringer</button>';
+  const sync = () => TUNE.forEach(t => {
+    box.querySelector(`[data-k="${t.key}"]`).value = T_[t.key];
+    $('tv-' + t.key).textContent = t.fmt(T_[t.key]);
+  });
+  const apply = () => { if (master) master.gain.value = T_.volume / 100 * 0.7; try { localStorage.setItem(key, JSON.stringify(T_)); } catch (e) {} soundUI(); };
+  box.addEventListener('input', e => { if (e.target.dataset.k) { T_[e.target.dataset.k] = +e.target.value; sync(); apply(); kick(); } });
+  $('tuneReset').onclick = () => { TUNE.forEach(t => T_[t.key] = t.def); sync(); apply(); kick(); };
+  $('tuneBtn').onclick = () => { placePanels(); box.hidden = !box.hidden; $('tuneBtn').classList.toggle('on', !box.hidden); };
+  sync();
+  tuneSync = () => { sync(); apply(); };
+})();
+// Lyd-knappen viser "til" kun, når der faktisk kommer lyd (lyd slået til og lydstyrke over 0)
+function soundUI() {
+  const on = soundOn && T_.volume > 0;
+  $('soundBtn').classList.toggle('on', on);
+  $('soundBtn').textContent = 'Lyd: ' + (on ? 'til' : 'fra');
+}
+$('soundBtn').onclick = () => {
+  if (T_.volume === 0) { T_.volume = 60; soundOn = true; tuneSync(); }   // lydstyrke 0: knappen skruer op
+  else soundOn = !soundOn;
+  soundUI();
+};
+soundUI();
+$('pill').onclick = () => { $('infobody').hidden = !$('infobody').hidden; };
+setTimeout(() => $('hint').classList.add('gone'), 9000);
+
+function updateInfo() {
+  const on = mode === 'canvas';
+  $('dot').classList.toggle('on', on);
+  $('pilltext').textContent = on ? 'HTML-in-canvas aktiv' : 'Almindelig side (ingen huller)';
+  $('infobody').innerHTML = on
+    ? '<p>Hele hjemmesiden er rigtig HTML og CSS, men WebGL tegner den ind i et skjult billede. En shader skærer hullerne ud og viser en glitchet, omvendt udgave af selve siden bagved.</p><p>Knapper og hover virker stadig, fordi browseren får at vide, hvor delene af siden er endt (<code>updateElementGeometry</code>).</p>'
+    : '<p>' + (!gl ? 'Din browser kan ikke starte WebGL2 (det mangler eller er blokeret), så du ser den almindelige side uden huller.'
+        : supported || hasHtmlInCanvas ? 'Der opstod en fejl, så siden vises som almindelig HTML.'
+        : 'Din browser har ikke HTML-in-canvas slået til, så du ser den almindelige side uden huller.')
+      + (lastError ? ' <code>' + lastError.replace(/</g, '&lt;').slice(0, 300) + '</code>' : '')
+      + '</p>'
+      + (!gl ? '<p>Tjek, at hardwareacceleration er slået til i browserens indstillinger, genstart browseren og åbn siden igen.</p>'
+        : !hasHtmlInCanvas ? '<p>Slå det til: skriv <code>chrome://flags/#canvas-draw-element</code> i adresselinjen, sæt det til <b>Enabled</b>, genstart Chrome og åbn siden igen.</p>'
+        : '');
+}
+
+/* =====================================================
+   Start
+   ===================================================== */
+placePanels();
+if (mode === 'canvas') { updateInfo(); kick(); }
+else setMode('plain');
+</script>
+</body>
+</html>
