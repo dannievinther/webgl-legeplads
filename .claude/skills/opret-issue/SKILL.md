@@ -52,5 +52,7 @@ gh issue create -R dannievinther/webgl-legeplads --title "<titel>" --body-file <
 
 Slet den midlertidige tekstfil bagefter (læg den i scratchpad, ikke i projektmappen).
 
+**Faldgrube med æøå (Windows PowerShell 5.1):** et `.ps1`-script uden BOM læses som ANSI, så æøå i titler og labels bliver til "Ã¦" osv. Labels som `idé` og `kræver Chrome` bliver så "ikke fundet". Gem scripts med UTF-8 **med** BOM, skriv tekstfiler med `[IO.File]::WriteAllText(..., (New-Object Text.UTF8Encoding $false))`, og sæt `[Console]::OutputEncoding = [Text.Encoding]::UTF8`, før du læser output fra `gh`. Tjek titlerne bagefter med `gh issue list`.
+
 ## Når du er færdig
 Giv brugeren en kort liste med nummer, titel og link for hvert oprettet issue.
