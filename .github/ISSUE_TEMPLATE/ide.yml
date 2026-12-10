@@ -1,0 +1,28 @@
+name: Idé
+description: En ny side, funktion, udfordring eller noget fjollet
+labels: ["idé"]
+body:
+  - type: textarea
+    id: ide
+    attributes:
+      label: Idéen
+      description: Hvad skal man kunne se, gøre eller lege med?
+    validations:
+      required: true
+  - type: textarea
+    id: laering
+    attributes:
+      label: Hvad lærer man af det?
+      description: Hvilken WebGL- eller shader-idé står i centrum? Skydere, udfordringer, forklaringer?
+  - type: dropdown
+    id: hvor
+    attributes:
+      label: Hvor hører den til?
+      options:
+        - Ny side
+        - dovenskab.html
+        - dovenskab-levende.html
+        - forklaring.html
+        - farvebolger.html / farvebolger-ui.html
+        - radar.html
+        - vejrbolger.html

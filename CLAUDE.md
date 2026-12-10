@@ -27,6 +27,14 @@ Følg designet i @DESIGN.md, når du ændrer udseendet af `dovenskab.html` eller
 
 Hver side er én selvstændig HTML-fil med rå WebGL/WebGL2, inline CSS og JS. Der er ingen build, ingen afhængigheder og ingen biblioteker.
 
+## GitHub og arbejdsgang
+
+- Repo: `dannievinther/webgl-legeplads` (privat). Tjek med `gh auth status`, at kontoen er `dannievinther`, før du pusher eller opretter issues. Commits bruger kun i dette projekt navnet `dannievinther` og GitHubs private noreply-adresse, ikke brugerens rigtige e-mail.
+- Fejl og idéer samles som issues med de danske labels (type, `alvor: …`, `side: …`). Brug skill'en `opret-issue`.
+- Et issue løses på en gren `issue-<nr>-<navn>` og afsluttes med en PR, der lukker issuet. Brug skill'en `loes-issue`. Merge aldrig selv: brugeren merger.
+- Grundig test af en side: skill'en `stresstest-loekke` (stresstester → fixer → … → reviewer). Resterende fund bliver til issues.
+- `main` skal altid virke. Små rettelser i dokumentation må committes direkte på `main`, hvis brugeren beder om det.
+
 ## Kørsel
 
 Python og Node er ikke installeret. Siderne serveres fra en lille PowerShell-server (`HttpListener`) på `http://localhost:8080`. HTML-in-canvas virker ikke pålideligt fra `file://`.

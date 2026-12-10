@@ -10,7 +10,7 @@ Brugeren lærer WebGL gennem projektet, læser ikke koden og udforsker gennem si
 
 ## Sådan arbejder du
 1. Læs `CLAUDE.md` i `C:\Users\Bruger007\Desktop\nyt-projekt`.
-2. Find alle ændringer: `Compare-Object (Get-Content <før> -Encoding utf8) (Get-Content <efter> -Encoding utf8)` giver ændrede linjer. Læs derefter hver ændring i sin sammenhæng i den nye fil.
+2. Find alle ændringer. Har du fået en git-commit som udgangspunkt, så brug `git diff <sha> -- <fil>` i projektmappen. Har du fået en kopi-fil, så brug `Compare-Object (Get-Content <før> -Encoding utf8) (Get-Content <efter> -Encoding utf8)`. Læs derefter hver ændring i sin sammenhæng i den nye fil.
 3. For hver ændring, vurdér:
    - Løser den den rapporterede fejl, og er årsagen rettet (ikke kun symptomet)?
    - Kan den skabe nye fejl (andre stilarter, tilstande, fallback til almindelig side, skadeskortet, ydelse, mobil)?

@@ -1,0 +1,51 @@
+name: Fejl
+description: Noget virker ikke, som det skal
+labels: ["fejl"]
+body:
+  - type: dropdown
+    id: side
+    attributes:
+      label: Hvilken side?
+      options:
+        - dovenskab.html
+        - dovenskab-levende.html
+        - forklaring.html
+        - farvebolger.html / farvebolger-ui.html
+        - radar.html
+        - vejrbolger.html
+        - Flere / alle
+    validations:
+      required: true
+  - type: textarea
+    id: hvad
+    attributes:
+      label: Hvad skete der?
+      description: Beskriv det, du så. Et skærmbillede er guld værd.
+    validations:
+      required: true
+  - type: textarea
+    id: forventet
+    attributes:
+      label: Hvad burde der ske?
+  - type: textarea
+    id: trin
+    attributes:
+      label: Sådan får man det til at ske igen
+      description: Fx "Sæt Hullets størrelse til 200 %, skyd 40 gange hurtigt, gør vinduet bredere".
+      placeholder: |
+        1.
+        2.
+        3.
+  - type: dropdown
+    id: alvor
+    attributes:
+      label: Hvor slemt er det?
+      options:
+        - "Høj: siden går i stykker, fryser eller bliver blank"
+        - "Middel: synlig fejl, men siden kan bruges"
+        - "Lav: lille skønhedsfejl eller sjældent tilfælde"
+  - type: input
+    id: browser
+    attributes:
+      label: Browser og skærm
+      description: Fx "Chrome 155 med HTML-in-canvas slået til, 60 Hz, Windows" eller "Telefon, Chrome".
